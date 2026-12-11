@@ -1,6 +1,6 @@
 # Spend by supplier FY26-27
 
-One page where people allocate each 2026 supplier to a department, take responsibility for it, and enter what they expect to spend between Dec 26 and Mar 27. It's invite only: nobody can see or change anything without a personal link.
+One page where people allocate each 2026 supplier to a department, take responsibility for it, and enter what they expect to spend between Dec 26 and Mar 27. It's invite only: people sign in with their email and a password.
 
 ## 1. Deploy
 
@@ -21,19 +21,20 @@ Deploy again so the function picks it up. (`ACCESS_CODE` from earlier versions i
 
 ## 3. Set yourself up
 
-Open the site, click **Admin set-up**, type your name and the admin key. You're signed in as an admin. If you lose your link, do the same again to get back in.
+Open the site, click **Admin set-up**, and enter your name, email, a password (10+ characters) and the admin key. You're signed in as an admin. If you're ever locked out, do the same again with the same email to set a new password.
 
 ## 4. Invite people
 
 On the **Users** tab, add each person (name, email, department, role, Member or Admin), then click **Create invite link**. Copy the link or click **Email it** to open a ready-written email.
 
-- Each link is personal and signs that person in. Their name is attached to every change they make, and they can't change it.
-- **New link** replaces someone's link; the old one stops working straight away.
-- **Delete** removes someone; their link stops working straight away.
-- Members can work on suppliers. Only admins see the Users tab and can manage people, departments, settings and backups.
-- The page always keeps at least one admin.
+- The person opens the link once and chooses a password (10+ characters). After that they sign in with their email and password. The link works once and expires after 14 days.
+- **Forgotten password:** click **Reset link** next to them and send it. They're signed out everywhere until they choose a new password.
+- Anyone signed in can change their own password from **Password** at the top.
+- **Delete** removes someone; they're signed out straight away and can't sign in again.
+- Sign-ins last 30 days on each device. After 8 wrong passwords in 15 minutes, that account is paused for 15 minutes.
+- Members can work on suppliers. Only admins see the Users tab and can manage people, departments, settings and backups. The page always keeps at least one admin.
 
-Links are stored only as one-way hashes, so nobody (including admins) can look up an existing link; they can only make a new one.
+Passwords are stored as scrypt hashes and links as one-way hashes, so nobody, including admins, can see anyone's password.
 
 ## History and Excel
 

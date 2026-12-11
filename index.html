@@ -38,7 +38,7 @@ body.ro tbody select,body.ro tbody input[type=text],body.ro .bulk,body.ro #addUs
 .panel{background:var(--white);border:1px solid var(--line);border-radius:10px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
 .toolbar input[type=search]{flex:1 1 220px;min-width:180px}
-input[type=text],input[type=search],input[type=number],select{border:1px solid var(--grey-m);background:#fff;border-radius:6px;padding:6px 9px}
+input[type=text],input[type=search],input[type=number],input[type=email],input[type=password],select{border:1px solid var(--grey-m);background:#fff;border-radius:6px;padding:6px 9px}
 input:focus,select:focus{outline:2px solid var(--teal);outline-offset:-1px;border-color:var(--teal)}
 .btn{border:1px solid var(--grey-m);background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--grey-d)}
@@ -101,6 +101,10 @@ tfoot td{font-weight:600;background:#f4f4ef;border-top:2px solid var(--grey-m)}
 .gate .form .btn{width:auto;flex:1;text-align:center;text-decoration:none}
 body:not(.admin) .admin-only{display:none!important}
 .lock form input{width:100%}
+.lock h2{padding:0 0 8px}
+.lock input{padding:9px 11px}
+.lock .btn.primary{padding:9px}
+.linkbtn{background:none;border:0;color:var(--teal);cursor:pointer;padding:0;font-size:13px}
 .lock details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
 .lock summary{cursor:pointer;color:var(--teal)}
 .who{color:var(--cream);font-size:14px}
@@ -110,6 +114,7 @@ td.ch-from{color:var(--muted);text-decoration:line-through;text-decoration-color
 .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:var(--grey-l);white-space:nowrap}
 .tag.rm{background:#f6e0db} .tag.add{background:var(--green-l)} .tag.ch{background:#e3ecec}
 .lock h2{padding:0 0 8px}
+.lock input{padding:9px 11px}
 a{color:var(--teal)}
 .muted{color:var(--muted)}
 .small{font-size:12px}
@@ -140,17 +145,36 @@ a{color:var(--teal)}
   <div id="modeBanner" class="banner hidden"></div>
 
   <section id="authView" class="panel lock hidden">
-    <h2>This page is invite only</h2>
-    <p class="muted" id="authMsg">Open it from the personal link in your invite. If you don't have one, ask Finance to send you one.</p>
+    <div id="loginPane">
+      <h2>Sign in</h2>
+      <p class="muted small" id="authMsg">This page is invite only. Sign in with your email and password.</p>
+      <form id="loginForm" style="display:grid;gap:8px">
+        <input type="email" id="loginEmail" placeholder="Email" required autocomplete="username">
+        <input type="password" id="loginPw" placeholder="Password" required autocomplete="current-password">
+        <button class="btn primary">Sign in</button>
+      </form>
+      <p class="small muted">Forgotten your password, or not set one up yet? Ask Finance to send you a link.</p>
+    </div>
+    <div id="setPwPane" class="hidden">
+      <h2 id="setPwTitle">Set your password</h2>
+      <p class="muted small" id="setPwMsg"></p>
+      <form id="setPwForm" style="display:grid;gap:8px">
+        <input type="email" id="setPwEmail" autocomplete="username" readonly style="background:var(--grey-l)">
+        <input type="password" id="setPw1" placeholder="New password (10+ characters)" required minlength="10" autocomplete="new-password">
+        <input type="password" id="setPw2" placeholder="Type it again" required autocomplete="new-password">
+        <button class="btn primary">Save password and sign in</button>
+      </form>
+    </div>
     <details id="setupBox">
       <summary class="small">Admin set-up</summary>
       <form id="setupForm" style="display:grid;gap:8px;margin-top:10px">
         <input type="text" id="setName" placeholder="Your full name" required autocomplete="name">
-        <input type="email" id="setEmail" placeholder="Your email (optional)" autocomplete="email">
-        <div style="display:flex;gap:6px"><input type="password" id="setKey" placeholder="Admin key" required autocomplete="new-password" style="flex:1"><button type="button" class="btn" id="showKey">Show</button></div>
-        <button class="btn primary">Sign me in as admin</button>
+        <input type="email" id="setEmail" placeholder="Your email" required autocomplete="email">
+        <input type="password" id="setPass" placeholder="Choose a password (10+ characters)" required minlength="10" autocomplete="new-password">
+        <div style="display:flex;gap:6px"><input type="password" id="setKey" placeholder="Admin key" required autocomplete="off" style="flex:1"><button type="button" class="btn" id="showKey">Show</button></div>
+        <button class="btn primary">Set me up as admin</button>
       </form>
-      <p class="small muted">The admin key is the ADMIN_KEY variable set in Netlify. Use this to set the page up the first time, or to get back in if you lose your link.</p>
+      <p class="small muted">The admin key is the ADMIN_KEY variable set in Netlify. Use this to set the page up the first time, or to get back in if you're locked out.</p>
     </details>
     <p id="authErr" class="small" style="color:#8a2f24"></p>
   </section>
@@ -261,11 +285,11 @@ a{color:var(--teal)}
     <div class="grid2">
       <div class="panel" style="grid-column:1/-1">
         <h2>People</h2>
-        <div class="hint">Only people on this list can open the page. Add someone, then create their invite link and send it to them. Admins can manage people, departments and settings.</div>
+        <div class="hint">Only people on this list can sign in. Add someone, then create their invite link: they use it once to set a password. If someone forgets theirs, send them a reset link. Admins can manage people, departments and settings.</div>
         <div class="body">
           <form id="addUser" class="form" style="margin-bottom:14px">
             <input type="text" id="uName" placeholder="Full name" required style="flex:1 1 200px">
-            <input type="email" id="uEmail" placeholder="Email" style="flex:1 1 200px">
+            <input type="email" id="uEmail" placeholder="Email (they sign in with it)" required style="flex:1 1 220px">
             <select id="uDept"></select>
             <input type="text" id="uRole" list="roleList" placeholder="Role" style="flex:0 1 180px">
             <select id="uAccess"><option value="member">Member</option><option value="admin">Admin</option></select>
@@ -273,7 +297,7 @@ a{color:var(--teal)}
           </form>
           <datalist id="roleList"></datalist>
           <div style="overflow:auto"><table>
-            <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Role</th><th>Access</th><th class="num">Lines</th><th class="num">Expected (£)</th><th>Invite</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Role</th><th>Access</th><th class="num">Lines</th><th class="num">Expected (£)</th><th>Sign-in</th><th></th></tr></thead>
             <tbody id="tbUsers"></tbody>
           </table></div>
           <div id="emptyUsers" class="empty-state hidden">No one's here yet. Add the first person above.</div>
@@ -317,11 +341,22 @@ a{color:var(--teal)}
 
 <div class="gate hidden" id="inviteBox">
   <div class="card">
-    <h2>Invite link for <span id="invName"></span></h2>
-    <div class="muted small">This link signs <b id="invName2"></b> in. Anyone who has it can get in as them, so send it only to them. Creating a new link stops this one working.</div>
+    <h2 id="invTitle">Invite link</h2>
+    <div class="muted small" id="invNote"></div>
     <input type="text" id="invLink" readonly>
     <div class="form"><button class="btn primary" id="invCopy">Copy link</button><a class="btn" id="invMail" href="#">Email it</a><button class="btn" id="invClose">Done</button></div>
   </div>
+</div>
+
+<div class="gate hidden" id="pwBox">
+  <form class="card" id="pwForm">
+    <h2>Change your password</h2>
+    <input type="password" id="pwCur" placeholder="Current password" required autocomplete="current-password" style="margin:10px 0 0">
+    <input type="password" id="pwNew1" placeholder="New password (10+ characters)" required minlength="10" autocomplete="new-password" style="margin:8px 0 0">
+    <input type="password" id="pwNew2" placeholder="Type it again" required autocomplete="new-password" style="margin:8px 0 10px">
+    <p id="pwErr" class="small" style="color:#8a2f24;margin:0 0 8px"></p>
+    <div class="form"><button class="btn primary">Save</button><button type="button" class="btn" id="pwCancel">Cancel</button></div>
+  </form>
 </div>
 
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
@@ -351,8 +386,9 @@ let histCache = null, histLoading = false;
 let mode = 'connecting';               // shared | local | locked | offline
 let me = '';                            // asked every visit, never stored
 let token = lsGet(LS_TOKEN) || '';
-{ const m = location.hash.match(/[#&]t=([\w-]+)/);
-  if (m) { token = m[1]; lsSet(LS_TOKEN, token); try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} } }
+let inviteToken = '', acc = {};          // acc: who has a password, last sign-in
+{ const m = location.hash.match(/[#&]invite=([\w-]+)/);
+  if (m) { inviteToken = m[1]; try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} } }
 let saveTimer = null, saving = false, dirtyRender = false, pollStarted = false;
 const ui = { tab:'active', q:'', dept:'all', owner:'all', status:'all', sort:'rank', dir:1, qR:'', qH:'', hWho:'all', hWhat:'all' };
 const sel = new Set(), selR = new Set();
@@ -468,10 +504,10 @@ async function flush(){
     const server = await res.json();
     applyServer(server);
     mode = 'shared';
-    if (server.warning === 'lastadmin') {
+    if (server.warning) {
       for (const [id, u] of Object.entries(server.users || {})) doc.users[id] = u;   // the server's version stands
       renderAll();
-      toast("That change wasn't saved: the page needs at least one admin.");
+      toast(server.warning === 'lastadmin' ? "That change wasn't saved: the page needs at least one admin." : "That change wasn't saved: two people can't share an email address.");
     }
     if (sent.history.length) { histCache = null; if (ui.tab === 'history') loadHistory(); }
   } catch(e){
@@ -484,6 +520,7 @@ function headers(json){ const h = {}; if (json) h['content-type'] = 'application
 
 function applyServer(server){
   if (server.me) me = server.me;
+  if (server.status) acc = server.status;
   const fresh = { lines:{}, users:{}, settings:null };
   mergeInto(fresh, server);
   mergeInto(fresh, doc);       // local edits not yet confirmed stay (they're newer)
@@ -500,6 +537,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (dirtyRender) 
 
 async function load(){
   renderAll();
+  if (inviteToken && location.protocol !== 'file:') { await showSetPassword(); return; }
   try {
     if (location.protocol === 'file:') throw new Error('file');
     const res = await fetch(API, { headers: headers(false), cache:'no-store' });
@@ -507,7 +545,7 @@ async function load(){
     if (res.status === 401 && ct.includes('json')) { showAuth(await res.json()); return; }
     if (!res.ok || !ct.includes('json')) throw new Error('no api');
     const server = await res.json();
-    me = server.me;
+    me = server.me; acc = server.status || {};
     doc = { lines:{}, users:{}, settings:null };
     mergeInto(doc, server); mergeInto(doc, pending);
     mode = 'shared'; hideAuth();
@@ -530,35 +568,79 @@ async function poll(){
 }
 
 /* ---------- Sign-in ---------- */
-function showAuth(info, msg){
+function authPane(which){
+  $('loginPane').classList.toggle('hidden', which !== 'login');
+  $('setPwPane').classList.toggle('hidden', which !== 'setpw');
+}
+function lockUI(){
   mode = 'locked'; me = '';
   $('authView').classList.remove('hidden');
   document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
   $('tabs').classList.add('hidden');
-  $('authMsg').textContent = msg || (token
-    ? "Your link isn't working any more. It may have been replaced by a newer one, or your access removed. Ask Finance for a new link."
-    : "Open it from the personal link in your invite. If you don't have one, ask Finance to send you one.");
-  $('setupBox').open = false;
-  $('setupBox').classList.toggle('hidden', info && info.canSetup === false);
   $('authErr').textContent = '';
   setSync(); renderHeader();
+}
+function showAuth(info, msg){
+  lockUI(); authPane('login');
+  if (token && !msg) { token = ''; lsSet(LS_TOKEN, ''); msg = 'Your session has ended. Sign in again.'; }
+  $('authMsg').textContent = msg || 'This page is invite only. Sign in with your email and password.';
+  $('setupBox').open = false;
+  $('setupBox').classList.toggle('hidden', !!info && info.canSetup === false);
+  setTimeout(() => $('loginEmail').focus(), 30);
+}
+async function showSetPassword(){
+  lockUI(); authPane('setpw'); $('setupBox').classList.add('hidden');
+  try {
+    const res = await fetch(API, { method:'POST', headers: { 'content-type':'application/json' }, body: JSON.stringify({ op:'peek', invite: inviteToken }) });
+    const out = await res.json();
+    if (!out.name) throw new Error('bad');
+    $('setPwTitle').textContent = `Welcome, ${out.name.split(' ')[0]}`;
+    $('setPwMsg').textContent = "Choose a password. You'll sign in with your email and this password from now on.";
+    $('setPwEmail').value = out.email || '';
+    setTimeout(() => $('setPw1').focus(), 30);
+  } catch(e){
+    inviteToken = '';
+    showAuth(null, "That link has expired or has already been used. Sign in below, or ask Finance for a new link.");
+  }
 }
 function hideAuth(){
   $('authView').classList.add('hidden'); $('tabs').classList.remove('hidden');
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== 'view-' + ui.tab));
 }
+async function authPost(body, btn){
+  btn.disabled = true; $('authErr').textContent = '';
+  try {
+    const res = await fetch(API, { method:'POST', headers: { 'content-type':'application/json' }, body: JSON.stringify(body) });
+    return await res.json().catch(() => ({}));
+  } catch(e){ return { error:'network' }; }
+  finally { btn.disabled = false; }
+}
+const authError = out => out.message || ({
+  wrong: "That email and password don't match.", nopassword: "You haven't set a password yet. Use the link in your invite email, or ask Finance for a new one.",
+  locked: 'Too many tries. Wait 15 minutes and try again.', badkey: "That admin key doesn't match the ADMIN_KEY set in Netlify. Use Show to check it, and remember Netlify only picks up a changed key after you deploy again.",
+  nokey: 'Admin set-up is off: add an ADMIN_KEY variable in Netlify and deploy again.', noname: 'Add your name and a valid email.',
+  badinvite: 'That link has expired or has already been used. Ask Finance for a new one.', network: "We can't reach the site right now. Try again."
+}[out.error] || "That didn't work. Try again.");
+async function signedIn(out, msg){
+  token = out.token; lsSet(LS_TOKEN, token); inviteToken = '';
+  mode = 'connecting'; await load(); if (msg) toast(msg);
+}
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const out = await authPost({ op:'login', email: $('loginEmail').value.trim(), password: $('loginPw').value }, (e.submitter || e.target.querySelector('button.primary')));
+  if (out.token) { $('loginPw').value = ''; signedIn(out); } else $('authErr').textContent = authError(out);
+});
+$('setPwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('setPw1').value !== $('setPw2').value) { $('authErr').textContent = "The two passwords don't match."; return; }
+  const out = await authPost({ op:'setpw', invite: inviteToken, password: $('setPw1').value }, (e.submitter || e.target.querySelector('button.primary')));
+  if (out.token) { $('setPw1').value = $('setPw2').value = ''; signedIn(out, "Password saved. You're signed in."); } else $('authErr').textContent = authError(out);
+});
 $('showKey').addEventListener('click', () => { const k = $('setKey'); const show = k.type === 'password'; k.type = show ? 'text' : 'password'; $('showKey').textContent = show ? 'Hide' : 'Show'; });
 $('setupForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const btn = e.target.querySelector('button'); btn.disabled = true;
-  try {
-    const res = await fetch(API, { method:'POST', headers: { 'content-type':'application/json' },
-      body: JSON.stringify({ op:'setup', name: $('setName').value.trim(), email: $('setEmail').value.trim(), key: $('setKey').value }) });
-    const out = await res.json().catch(() => ({}));
-    if (out.token) { token = out.token; lsSet(LS_TOKEN, token); $('setKey').value = ''; mode = 'connecting'; await load(); toast("You're in as an admin. Add people on the Users tab."); }
-    else $('authErr').textContent = out.error === 'badkey' ? "That admin key doesn't match the ADMIN_KEY set in Netlify. Use Show to check what you've typed, and remember Netlify only picks up a changed key after you deploy again." : out.error === 'nokey' ? 'Admin set-up is off: add an ADMIN_KEY variable in Netlify and deploy again.' : "That didn't work. Try again.";
-  } catch(err){ $('authErr').textContent = "We can't reach the site right now. Try again."; }
-  btn.disabled = false;
+  const out = await authPost({ op:'setup', name: $('setName').value.trim(), email: $('setEmail').value.trim(), password: $('setPass').value, key: $('setKey').value }, (e.submitter || e.target.querySelector('button.primary')));
+  if (out.token) { $('setKey').value = $('setPass').value = ''; signedIn(out, "You're in as an admin. Add people on the Users tab."); } else $('authErr').textContent = authError(out);
 });
 
 /* ---------- Sync pill & banner ---------- */
@@ -591,7 +673,7 @@ function ownerOptions(cur, first){
 function renderHeader(){
   const us = usersList();
   const mu = meUser();
-  $('who').innerHTML = mu ? `You're <b>${esc(mu.name)}</b><a id="signOut">Sign out</a>` : '';
+  $('who').innerHTML = mu ? `You're <b>${esc(mu.name)}</b><a id="chgPw">Password</a><a id="signOut">Sign out</a>` : '';
   document.body.classList.toggle('admin', isAdmin());
   if (ui.tab === 'users' && !isAdmin() && mode !== 'locked') { ui.tab = 'active'; hideAuth(); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'active')); }
   document.querySelectorAll('[data-period]').forEach(e => e.textContent = S().periodLabel);
@@ -748,6 +830,13 @@ function renderSummary(){
 }
 
 /* ---------- Render: users ---------- */
+const dShort = t => new Date(t).toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+function signinCell(u){
+  const a = acc[u.id] || {};
+  if (a.pw) return `<span class="small muted">${a.lastLogin ? 'Last in ' + dShort(a.lastLogin) : 'Password set'}</span> <button class="btn ghost" data-uact="invite">Reset link</button>`;
+  if (u.invitedAt) return `<span class="small unset">Invited ${dShort(u.invitedAt)}, not set up</span> <button class="btn ghost" data-uact="invite">New link</button>`;
+  return `<button class="btn ghost" data-uact="invite">Create invite link</button>`;
+}
 function renderUsers(){
   const s = S();
   $('uDept').innerHTML = deptOptions('', 'Department…');
@@ -763,7 +852,7 @@ function renderUsers(){
       <td><select data-uf="access"><option value="member"${u.access!=='admin'?' selected':''}>Member</option><option value="admin"${u.access==='admin'?' selected':''}>Admin</option></select></td>
       <td class="num"><a href="#" data-goowner="${esc(u.id)}">${(counts[u.id]||{}).n||0}</a></td>
       <td class="num">${money((counts[u.id]||{}).e||0)}</td>
-      <td style="white-space:nowrap">${u.invitedAt ? `<span class="small muted">Sent ${new Date(u.invitedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span> ` : ''}<button class="btn ghost" data-uact="invite">${u.invitedAt ? 'New link' : 'Create invite link'}</button></td>
+      <td style="white-space:nowrap">${signinCell(u)}</td>
       <td>${u.id === me ? '' : '<button class="btn ghost danger" data-uact="del">Delete</button>'}</td>
     </tr>`).join('');
   $('emptyUsers').classList.toggle('hidden', us.length > 0);
@@ -896,38 +985,57 @@ document.addEventListener('click', e => {
   showTab('active');
 });
 
-/* ---------- Sign out ---------- */
+/* ---------- Sign out & password ---------- */
 $('who').addEventListener('click', async e => {
+  if (e.target.id === 'chgPw') { $('pwErr').textContent = ''; $('pwBox').classList.remove('hidden'); setTimeout(() => $('pwCur').focus(), 30); return; }
   if (e.target.id !== 'signOut') return;
   if (hasPending()) { clearTimeout(saveTimer); await flush(); }
+  try { await fetch(API, { method:'POST', headers: headers(true), body: JSON.stringify({ op:'logout' }) }); } catch(err){}
   token = ''; lsSet(LS_TOKEN, '');
-  doc = { lines:{}, users:{}, settings:null }; histCache = null;
-  showAuth({}, "You've signed out. Open your invite link to come back in.");
+  doc = { lines:{}, users:{}, settings:null }; histCache = null; acc = {};
+  showAuth(null, "You've signed out.");
+});
+$('pwCancel').addEventListener('click', () => { $('pwBox').classList.add('hidden'); $('pwForm').reset(); });
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('pwNew1').value !== $('pwNew2').value) { $('pwErr').textContent = "The two new passwords don't match."; return; }
+  const btn = (e.submitter || e.target.querySelector('button.primary')); btn.disabled = true;
+  try {
+    const res = await fetch(API, { method:'POST', headers: headers(true), body: JSON.stringify({ op:'password', current: $('pwCur').value, password: $('pwNew1').value }) });
+    const out = await res.json().catch(() => ({}));
+    if (out.ok) { $('pwBox').classList.add('hidden'); $('pwForm').reset(); toast("Password changed. You've been signed out everywhere else."); }
+    else $('pwErr').textContent = out.error === 'wrong' ? "Your current password isn't right." : (out.message || "That didn't work. Try again.");
+  } catch(err){ $('pwErr').textContent = "We can't reach the site right now. Try again."; }
+  btn.disabled = false;
 });
 
-/* ---------- Invite links ---------- */
+/* ---------- Invite and reset links ---------- */
 async function flushNow(){
   clearTimeout(saveTimer);
   for (let i = 0; i < 60 && (saving || hasPending()); i++) { if (!saving) await flush(); else await new Promise(r => setTimeout(r, 100)); }
 }
 async function createInvite(userId, btn){
   const u = doc.users[userId]; if (!u) return;
-  if (u.invitedAt && !confirm(`Create a new link for ${u.name}? Their old link will stop working.` + (userId === me ? " You'll stay signed in here." : ''))) return;
+  if (!u.email) { toast(`Add an email for ${u.name} first: they sign in with it.`); return; }
+  const reset = !!(acc[userId] || {}).pw, self = userId === me;
+  if (reset && !self && !confirm(`Create a password reset link for ${u.name}? They'll be signed out everywhere until they set a new password.`)) return;
   btn.disabled = true;
   try {
     await flushNow();
     const res = await fetch(API, { method:'POST', headers: headers(true), body: JSON.stringify({ op:'invite', userId }) });
     if (res.status === 401) { showAuth(await res.json().catch(() => ({}))); return; }
     const out = await res.json();
-    if (!out.token) throw new Error(out.error || 'failed');
-    if (userId === me) { token = out.token; lsSet(LS_TOKEN, token); }
-    applyServer(out.doc); renderAll(); histCache = null;
-    const link = location.origin + location.pathname + '#t=' + out.token;
-    $('invName').textContent = u.name; $('invName2').textContent = u.name;
-    $('invLink').value = link;
+    if (!out.invite) throw new Error(out.error || 'failed');
+    applyServer(out); renderAll(); histCache = null;
+    const link = location.origin + location.pathname + '#invite=' + out.invite;
     const first = u.name.split(' ')[0];
-    const bodyTxt = `Hi ${first},\n\nHere's your personal link to Spend by supplier FY26-27. Use it to pick up the suppliers you're responsible for and add what you expect to spend with them for the rest of the year:\n\n${link}\n\nThe link is just for you, so please don't forward it.\n\nThanks,\n${meName().split(' ')[0]}`;
-    $('invMail').href = `mailto:${encodeURIComponent(u.email||'')}?subject=${encodeURIComponent('Your link to Spend by supplier FY26-27')}&body=${encodeURIComponent(bodyTxt)}`;
+    $('invTitle').textContent = (reset ? 'Reset link for ' : 'Invite link for ') + u.name;
+    $('invNote').innerHTML = `${esc(first)} opens this link once to ${reset ? 'choose a new password' : 'set a password'}, then signs in with <b>${esc(u.email)}</b> and that password. The link works once and expires in 14 days.`;
+    $('invLink').value = link;
+    const bodyTxt = reset
+      ? `Hi ${first},\n\nHere's a link to set a new password for Spend by supplier FY26-27:\n\n${link}\n\nIt works once and expires in 14 days. After that, sign in with ${u.email} and your new password.\n\nThanks,\n${meName().split(' ')[0]}`
+      : `Hi ${first},\n\nYou're invited to Spend by supplier FY26-27, where you'll pick up the suppliers you're responsible for and add what you expect to spend with them for the rest of the year.\n\nOpen this link to set your password:\n\n${link}\n\nIt works once and expires in 14 days. After that, sign in at ${location.origin + location.pathname} with ${u.email} and your password.\n\nThanks,\n${meName().split(' ')[0]}`;
+    $('invMail').href = `mailto:${encodeURIComponent(u.email)}?subject=${encodeURIComponent(reset ? 'Reset your Spend by supplier password' : "You're invited to Spend by supplier FY26-27")}&body=${encodeURIComponent(bodyTxt)}`;
     $('inviteBox').classList.remove('hidden');
     $('invLink').select();
   } catch(e){ toast("We couldn't create the link. Try again."); }
@@ -944,6 +1052,9 @@ $('addUser').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('uName').value.trim(); if (!name) return;
   if (usersList().some(u => u.name.toLowerCase() === name.toLowerCase())) { toast(`${name} is already on the list.`); return; }
+  const em = $('uEmail').value.trim().toLowerCase();
+  if (!em.includes('@')) { toast('Add their email: they sign in with it.'); return; }
+  if (usersList().some(u => (u.email||'').toLowerCase() === em)) { toast('Someone already has that email.'); return; }
   const u = { id: uid(), name, email: $('uEmail').value.trim(), department: $('uDept').value, role: $('uRole').value.trim(), access: $('uAccess').value };
   setUser(u);
   $('uName').value=''; $('uEmail').value=''; $('uRole').value=''; $('uAccess').value='member';
@@ -965,7 +1076,7 @@ $('tbUsers').addEventListener('click', e => {
   const b = e.target.closest('[data-uact=del]'); if (!b) return;
   const id = b.closest('tr').dataset.uid, u = doc.users[id];
   const owned = BASE.filter(r => L(r.id).owner === id).length;
-  if (!confirm(`Delete ${u.name}? Their link stops working straight away.` + (owned ? ` They're responsible for ${owned} line${owned===1?'':'s'}, which will show them as a removed user until someone else takes over.` : ''))) return;
+  if (!confirm(`Delete ${u.name}? They're signed out and can't sign in again.` + (owned ? ` They're responsible for ${owned} line${owned===1?'':'s'}, which will show them as a removed user until someone else takes over.` : ''))) return;
   setUser(Object.assign({}, u, { deleted:true }));
   renderAll();
   toast(`${u.name} deleted`, () => setUser(Object.assign({}, u, { deleted:false })));
@@ -997,7 +1108,7 @@ function download(name, text, type){
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 const stamp = () => new Date().toISOString().slice(0,10);
-const HIST_ACTIONS = ['Created invite link','Admin set up','Changed','Removed','Brought back','Added person','Edited person','Deleted person','Restored person','Added department','Removed department','Changed setting','Restored backup'];
+const HIST_ACTIONS = ['Created invite link','Created reset link','Set password','Changed password','Admin set up','Changed','Removed','Brought back','Added person','Edited person','Deleted person','Restored person','Added department','Removed department','Changed setting','Restored backup'];
 async function loadHistory(){
   if (mode !== 'shared' || histLoading) return histCache;
   histLoading = true;
