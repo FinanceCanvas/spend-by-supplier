@@ -98,6 +98,11 @@ tfoot td{font-weight:600;background:#f4f4ef;border-top:2px solid var(--grey-m)}
 .gate h2{font:400 26px/1.2 var(--serif);margin:0 0 6px}
 .gate input{width:100%;font-size:16px;padding:10px 12px;margin:14px 0 10px}
 .gate .btn{width:100%;padding:10px;font-size:15px}
+.gate .form .btn{width:auto;flex:1;text-align:center;text-decoration:none}
+body:not(.admin) .admin-only{display:none!important}
+.lock form input{width:100%}
+.lock details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.lock summary{cursor:pointer;color:var(--teal)}
 .who{color:var(--cream);font-size:14px}
 .who b{font-weight:600}
 .who a{color:var(--green-l);margin-left:8px;font-size:13px;cursor:pointer}
@@ -127,18 +132,27 @@ a{color:var(--teal)}
     <button data-tab="removed">Removed <span class="n" id="nRemoved">0</span></button>
     <button data-tab="summary">Summary</button>
     <button data-tab="history">History</button>
-    <button data-tab="users">Users <span class="n" id="nUsers">0</span></button>
+    <button data-tab="users" class="admin-only">Users <span class="n" id="nUsers">0</span></button>
   </nav>
 </header>
 
 <main>
   <div id="modeBanner" class="banner hidden"></div>
 
-  <section id="lockView" class="panel lock hidden">
-    <h2>Enter the access code</h2>
-    <p class="muted">This page is protected. Ask Finance for the code.</p>
-    <form id="lockForm" class="form"><input type="text" id="lockCode" autocomplete="off" placeholder="Access code" style="flex:1"><button class="btn primary">Open</button></form>
-    <p id="lockErr" class="small" style="color:#8a2f24"></p>
+  <section id="authView" class="panel lock hidden">
+    <h2>This page is invite only</h2>
+    <p class="muted" id="authMsg">Open it from the personal link in your invite. If you don't have one, ask Finance to send you one.</p>
+    <details id="setupBox">
+      <summary class="small">Admin set-up</summary>
+      <form id="setupForm" style="display:grid;gap:8px;margin-top:10px">
+        <input type="text" id="setName" placeholder="Your full name" required autocomplete="name">
+        <input type="email" id="setEmail" placeholder="Your email (optional)" autocomplete="email">
+        <input type="password" id="setKey" placeholder="Admin key" required autocomplete="off">
+        <button class="btn primary">Sign me in as admin</button>
+      </form>
+      <p class="small muted">The admin key is the ADMIN_KEY variable set in Netlify. Use this to set the page up the first time, or to get back in if you lose your link.</p>
+    </details>
+    <p id="authErr" class="small" style="color:#8a2f24"></p>
   </section>
 
   <!-- Suppliers -->
@@ -247,17 +261,19 @@ a{color:var(--teal)}
     <div class="grid2">
       <div class="panel" style="grid-column:1/-1">
         <h2>People</h2>
-        <div class="hint">Add everyone who'll take responsibility for suppliers. They'll then pick their name at the top of the page.</div>
+        <div class="hint">Only people on this list can open the page. Add someone, then create their invite link and send it to them. Admins can manage people, departments and settings.</div>
         <div class="body">
           <form id="addUser" class="form" style="margin-bottom:14px">
             <input type="text" id="uName" placeholder="Full name" required style="flex:1 1 200px">
+            <input type="email" id="uEmail" placeholder="Email" style="flex:1 1 200px">
             <select id="uDept"></select>
-            <input type="text" id="uRole" list="roleList" placeholder="Role" style="flex:0 1 200px">
+            <input type="text" id="uRole" list="roleList" placeholder="Role" style="flex:0 1 180px">
+            <select id="uAccess"><option value="member">Member</option><option value="admin">Admin</option></select>
             <button class="btn primary">Add person</button>
           </form>
           <datalist id="roleList"></datalist>
           <div style="overflow:auto"><table>
-            <thead><tr><th>Name</th><th>Department</th><th>Role</th><th class="num">Lines</th><th class="num">Expected (£)</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Role</th><th>Access</th><th class="num">Lines</th><th class="num">Expected (£)</th><th>Invite</th><th></th></tr></thead>
             <tbody id="tbUsers"></tbody>
           </table></div>
           <div id="emptyUsers" class="empty-state hidden">No one's here yet. Add the first person above.</div>
@@ -299,15 +315,13 @@ a{color:var(--teal)}
   </section>
 </main>
 
-<div class="gate hidden" id="gate">
-  <form class="card" id="gateForm" autocomplete="off">
-    <h2>What's your name?</h2>
-    <div class="muted">Type your name so we know who's making each change.</div>
-    <input type="text" id="gateName" list="gateList" placeholder="Your full name" required>
-    <datalist id="gateList"></datalist>
-    <button class="btn primary">Continue</button>
-    <p id="gateErr" class="small" style="color:#8a2f24;margin:10px 0 0"></p>
-  </form>
+<div class="gate hidden" id="inviteBox">
+  <div class="card">
+    <h2>Invite link for <span id="invName"></span></h2>
+    <div class="muted small">This link signs <b id="invName2"></b> in. Anyone who has it can get in as them, so send it only to them. Creating a new link stops this one working.</div>
+    <input type="text" id="invLink" readonly>
+    <div class="form"><button class="btn primary" id="invCopy">Copy link</button><a class="btn" id="invMail" href="#">Email it</a><button class="btn" id="invClose">Done</button></div>
+  </div>
 </div>
 
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
@@ -328,7 +342,7 @@ const DEFAULT_SETTINGS = {
   updatedAt: 0
 };
 const API = 'api/state';
-const LS_CODE = 'supplierAlloc.code';
+const LS_TOKEN = 'spendBySupplier.token';
 
 let doc = { lines:{}, users:{}, settings:null };
 const emptyPending = () => ({ lines:{}, users:{}, settings:null, history:[] });
@@ -336,7 +350,9 @@ let pending = emptyPending();
 let histCache = null, histLoading = false;
 let mode = 'connecting';               // shared | local | locked | offline
 let me = '';                            // asked every visit, never stored
-let accessCode = lsGet(LS_CODE) || '';
+let token = lsGet(LS_TOKEN) || '';
+{ const m = location.hash.match(/[#&]t=([\w-]+)/);
+  if (m) { token = m[1]; lsSet(LS_TOKEN, token); try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} } }
 let saveTimer = null, saving = false, dirtyRender = false, pollStarted = false;
 const ui = { tab:'active', q:'', dept:'all', owner:'all', status:'all', sort:'rank', dir:1, qR:'', qH:'', hWho:'all', hWhat:'all' };
 const sel = new Set(), selR = new Set();
@@ -363,8 +379,8 @@ const L = id => doc.lines[id] || {};
 const usersList = () => Object.values(doc.users).filter(u => !u.deleted).sort((a,b) => a.name.localeCompare(b.name));
 const userById = id => (id && doc.users[id] && !doc.users[id].deleted) ? doc.users[id] : null;
 const meUser = () => userById(me);
-let typedName = '';
-const meName = () => (meUser() || {}).name || typedName || 'Someone';
+const meName = () => (meUser() || {}).name || 'Someone';
+const isAdmin = () => (meUser() || {}).access === 'admin';
 const runRate = r => r.month * (Number(S().remainingMonths) || 0);
 const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 function status(r){
@@ -403,18 +419,18 @@ function setLine(id, patch, opts){
   doc.lines[id] = rec; pending.lines[id] = rec;
   if (!opts || !opts.silent) scheduleSave();
 }
-function setUser(u, force){
-  if (!force && !canEdit()) return;
+function setUser(u){
+  if (!canEdit() || !isAdmin()) return;
   const prior = doc.users[u.id];
   if (!prior) logEv('Added person', u.name, '', '', [u.department, u.role].filter(Boolean).join(' · '));
   else if (u.deleted && !prior.deleted) logEv('Deleted person', u.name);
   else if (!u.deleted && prior.deleted) logEv('Restored person', u.name);
-  else for (const [f, lab] of [['name','Name'],['department','Department'],['role','Role']])
+  else for (const [f, lab] of [['name','Name'],['email','Email'],['department','Department'],['role','Role'],['access','Access']])
     if ((prior[f]||'') !== (u[f]||'')) logEv('Edited person', prior.name, lab, prior[f]||'', u[f]||'');
   u.updatedAt = Date.now(); doc.users[u.id] = u; pending.users[u.id] = u; scheduleSave();
 }
 function setSettings(patch){
-  if (!canEdit()) return;
+  if (!canEdit() || !isAdmin()) return;
   const old = S();
   if (patch.departments) {
     patch.departments.filter(d => !old.departments.includes(d)).forEach(d => logEv('Added department', d));
@@ -447,11 +463,16 @@ async function flush(){
   saving = true; setSync();
   try {
     const res = await fetch(API, { method:'POST', headers: headers(true), body: JSON.stringify(sent) });
-    if (res.status === 401) { requeue(sent); showLock(true); return; }
+    if (res.status === 401) { requeue(sent); showAuth(await res.json().catch(() => ({}))); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const server = await res.json();
     applyServer(server);
     mode = 'shared';
+    if (server.warning === 'lastadmin') {
+      for (const [id, u] of Object.entries(server.users || {})) doc.users[id] = u;   // the server's version stands
+      renderAll();
+      toast("That change wasn't saved: the page needs at least one admin.");
+    }
     if (sent.history.length) { histCache = null; if (ui.tab === 'history') loadHistory(); }
   } catch(e){
     requeue(sent);   // keep the changes and retry
@@ -459,9 +480,10 @@ async function flush(){
     clearTimeout(saveTimer); saveTimer = setTimeout(flush, 5000);
   } finally { saving = false; setSync(); }
 }
-function headers(json){ const h = {}; if (json) h['content-type'] = 'application/json'; if (accessCode) h['x-access-code'] = accessCode; return h; }
+function headers(json){ const h = {}; if (json) h['content-type'] = 'application/json'; if (token) h['x-token'] = token; return h; }
 
 function applyServer(server){
+  if (server.me) me = server.me;
   const fresh = { lines:{}, users:{}, settings:null };
   mergeInto(fresh, server);
   mergeInto(fresh, doc);       // local edits not yet confirmed stay (they're newer)
@@ -481,13 +503,14 @@ async function load(){
   try {
     if (location.protocol === 'file:') throw new Error('file');
     const res = await fetch(API, { headers: headers(false), cache:'no-store' });
-    if (res.status === 401) { showLock(!!accessCode); return; }
     const ct = res.headers.get('content-type') || '';
+    if (res.status === 401 && ct.includes('json')) { showAuth(await res.json()); return; }
     if (!res.ok || !ct.includes('json')) throw new Error('no api');
     const server = await res.json();
+    me = server.me;
     doc = { lines:{}, users:{}, settings:null };
     mergeInto(doc, server); mergeInto(doc, pending);
-    mode = 'shared';
+    mode = 'shared'; hideAuth();
     if (hasPending()) flush();
     if (!pollStarted) {
       pollStarted = true;
@@ -496,30 +519,45 @@ async function load(){
     }
   } catch(e){ mode = 'nostore'; }
   setSync(); renderAll();
-  if (mode === 'shared' && !meUser()) showGate();
 }
 async function poll(){
   if (mode !== 'shared' || saving || document.hidden) return;
   try {
     const res = await fetch(API, { headers: headers(false), cache:'no-store' });
+    if (res.status === 401) { showAuth(await res.json().catch(() => ({}))); return; }
     if (res.ok) applyServer(await res.json());
   } catch(e){}
 }
 
-/* ---------- Lock ---------- */
-function showLock(wrong){
-  mode = 'locked';
-  $('lockView').classList.remove('hidden');
+/* ---------- Sign-in ---------- */
+function showAuth(info, msg){
+  mode = 'locked'; me = '';
+  $('authView').classList.remove('hidden');
   document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
   $('tabs').classList.add('hidden');
-  $('lockErr').textContent = wrong ? "That code didn't work. Try again." : '';
-  setSync();
+  $('authMsg').textContent = msg || (token
+    ? "Your link isn't working any more. It may have been replaced by a newer one, or your access removed. Ask Finance for a new link."
+    : "Open it from the personal link in your invite. If you don't have one, ask Finance to send you one.");
+  $('setupBox').open = false;
+  $('setupBox').classList.toggle('hidden', info && info.canSetup === false);
+  $('authErr').textContent = '';
+  setSync(); renderHeader();
 }
-$('lockForm').addEventListener('submit', e => {
+function hideAuth(){
+  $('authView').classList.add('hidden'); $('tabs').classList.remove('hidden');
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== 'view-' + ui.tab));
+}
+$('setupForm').addEventListener('submit', async e => {
   e.preventDefault();
-  accessCode = $('lockCode').value.trim(); lsSet(LS_CODE, accessCode);
-  $('lockView').classList.add('hidden'); $('tabs').classList.remove('hidden');
-  showTab(ui.tab); load();
+  const btn = e.target.querySelector('button'); btn.disabled = true;
+  try {
+    const res = await fetch(API, { method:'POST', headers: { 'content-type':'application/json' },
+      body: JSON.stringify({ op:'setup', name: $('setName').value.trim(), email: $('setEmail').value.trim(), key: $('setKey').value }) });
+    const out = await res.json().catch(() => ({}));
+    if (out.token) { token = out.token; lsSet(LS_TOKEN, token); $('setKey').value = ''; mode = 'connecting'; await load(); toast("You're in as an admin. Add people on the Users tab."); }
+    else $('authErr').textContent = out.error === 'badkey' ? "That admin key isn't right." : out.error === 'nokey' ? 'Admin set-up is off: add an ADMIN_KEY variable in Netlify and deploy again.' : "That didn't work. Try again.";
+  } catch(err){ $('authErr').textContent = "We can't reach the site right now. Try again."; }
+  btn.disabled = false;
 });
 
 /* ---------- Sync pill & banner ---------- */
@@ -552,8 +590,9 @@ function ownerOptions(cur, first){
 function renderHeader(){
   const us = usersList();
   const mu = meUser();
-  $('who').innerHTML = mu ? `You're <b>${esc(mu.name)}</b><a id="notMe">Not you?</a>` : (mode === 'shared' ? '<a id="notMe">Type your name</a>' : '');
-  if (mode === 'shared' && me && !mu) { me = ''; showGate(); }
+  $('who').innerHTML = mu ? `You're <b>${esc(mu.name)}</b><a id="signOut">Sign out</a>` : '';
+  document.body.classList.toggle('admin', isAdmin());
+  if (ui.tab === 'users' && !isAdmin() && mode !== 'locked') { ui.tab = 'active'; hideAuth(); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'active')); }
   document.querySelectorAll('[data-period]').forEach(e => e.textContent = S().periodLabel);
   document.querySelectorAll('[data-months]').forEach(e => e.textContent = S().remainingMonths);
   let a = 0, r = 0;
@@ -716,12 +755,15 @@ function renderUsers(){
   for (const r of BASE) { const l = L(r.id); if (l.owner && !l.removed) { const c = counts[l.owner] || (counts[l.owner] = {n:0,e:0}); c.n++; if (l.expected!=null) c.e += l.expected; } }
   const us = usersList();
   $('tbUsers').innerHTML = us.map(u => `<tr data-uid="${esc(u.id)}">
-      <td><input type="text" data-uf="name" value="${esc(u.name)}" style="width:100%;min-width:160px"></td>
+      <td><input type="text" data-uf="name" value="${esc(u.name)}" style="width:100%;min-width:150px"></td>
+      <td><input type="text" data-uf="email" value="${esc(u.email||'')}" style="width:100%;min-width:170px"></td>
       <td><select data-uf="department">${deptOptions(u.department,'—')}</select></td>
-      <td><input type="text" data-uf="role" list="roleList" value="${esc(u.role||'')}" style="width:100%;min-width:140px"></td>
+      <td><input type="text" data-uf="role" list="roleList" value="${esc(u.role||'')}" style="width:100%;min-width:130px"></td>
+      <td><select data-uf="access"><option value="member"${u.access!=='admin'?' selected':''}>Member</option><option value="admin"${u.access==='admin'?' selected':''}>Admin</option></select></td>
       <td class="num"><a href="#" data-goowner="${esc(u.id)}">${(counts[u.id]||{}).n||0}</a></td>
       <td class="num">${money((counts[u.id]||{}).e||0)}</td>
-      <td><button class="btn ghost danger" data-uact="del">Delete</button></td>
+      <td style="white-space:nowrap">${u.invitedAt ? `<span class="small muted">Sent ${new Date(u.invitedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span> ` : ''}<button class="btn ghost" data-uact="invite">${u.invitedAt ? 'New link' : 'Create invite link'}</button></td>
+      <td>${u.id === me ? '' : '<button class="btn ghost danger" data-uact="del">Delete</button>'}</td>
     </tr>`).join('');
   $('emptyUsers').classList.toggle('hidden', us.length > 0);
   const used = {}; for (const r of BASE) { const d = L(r.id).department; if (d) used[d] = (used[d]||0) + 1; }
@@ -743,6 +785,7 @@ function renderAll(){
 
 /* ---------- Tabs ---------- */
 function showTab(t){
+  if (t === 'users' && !isAdmin()) t = 'active';
   ui.tab = t;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== 'view-' + t));
@@ -852,63 +895,77 @@ document.addEventListener('click', e => {
   showTab('active');
 });
 
-/* ---------- Me ---------- */
-function showGate(){
-  if (mode === 'locked') return;
-  $('gateList').innerHTML = usersList().map(u => `<option value="${esc(u.name)}">`).join('');
-  $('gateErr').textContent = '';
-  $('gateName').value = '';
-  $('gate').classList.remove('hidden');
-  setTimeout(() => $('gateName').focus(), 30);
-}
-$('who').addEventListener('click', e => { if (e.target.id === 'notMe') showGate(); });
-$('gateForm').addEventListener('submit', e => {
-  e.preventDefault();
-  const typed = $('gateName').value.trim().replace(/\s+/g, ' ');
-  if (!typed) return;
-  const t = typed.toLowerCase(), us = usersList();
-  let match = us.find(u => u.name.toLowerCase() === t);
-  if (!match) { const starts = us.filter(u => u.name.toLowerCase().startsWith(t)); if (starts.length === 1) match = starts[0]; }
-  typedName = typed;
-  if (!match && us.length === 0) {
-    // First person in: they're added so someone can set up the list
-    match = { id: uid(), name: typed, department: '', role: 'Admin' };
-    me = match.id;
-    setUser(match, true);
-  }
-  if (!match) { $('gateErr').textContent = `We can't find "${typed}" on the list. Check the spelling, or ask Finance to add you on the Users tab.`; return; }
-  me = match.id;
-  $('gate').classList.add('hidden');
-  setSync(); renderAll();
-  toast(`Welcome, ${match.name.split(' ')[0]}`);
+/* ---------- Sign out ---------- */
+$('who').addEventListener('click', async e => {
+  if (e.target.id !== 'signOut') return;
+  if (hasPending()) { clearTimeout(saveTimer); await flush(); }
+  token = ''; lsSet(LS_TOKEN, '');
+  doc = { lines:{}, users:{}, settings:null }; histCache = null;
+  showAuth({}, "You've signed out. Open your invite link to come back in.");
 });
+
+/* ---------- Invite links ---------- */
+async function flushNow(){
+  clearTimeout(saveTimer);
+  for (let i = 0; i < 60 && (saving || hasPending()); i++) { if (!saving) await flush(); else await new Promise(r => setTimeout(r, 100)); }
+}
+async function createInvite(userId, btn){
+  const u = doc.users[userId]; if (!u) return;
+  if (u.invitedAt && !confirm(`Create a new link for ${u.name}? Their old link will stop working.` + (userId === me ? " You'll stay signed in here." : ''))) return;
+  btn.disabled = true;
+  try {
+    await flushNow();
+    const res = await fetch(API, { method:'POST', headers: headers(true), body: JSON.stringify({ op:'invite', userId }) });
+    if (res.status === 401) { showAuth(await res.json().catch(() => ({}))); return; }
+    const out = await res.json();
+    if (!out.token) throw new Error(out.error || 'failed');
+    if (userId === me) { token = out.token; lsSet(LS_TOKEN, token); }
+    applyServer(out.doc); renderAll(); histCache = null;
+    const link = location.origin + location.pathname + '#t=' + out.token;
+    $('invName').textContent = u.name; $('invName2').textContent = u.name;
+    $('invLink').value = link;
+    const first = u.name.split(' ')[0];
+    const bodyTxt = `Hi ${first},\n\nHere's your personal link to Spend by supplier FY26-27. Use it to pick up the suppliers you're responsible for and add what you expect to spend with them for the rest of the year:\n\n${link}\n\nThe link is just for you, so please don't forward it.\n\nThanks,\n${meName().split(' ')[0]}`;
+    $('invMail').href = `mailto:${encodeURIComponent(u.email||'')}?subject=${encodeURIComponent('Your link to Spend by supplier FY26-27')}&body=${encodeURIComponent(bodyTxt)}`;
+    $('inviteBox').classList.remove('hidden');
+    $('invLink').select();
+  } catch(e){ toast("We couldn't create the link. Try again."); }
+  finally { btn.disabled = false; }
+}
+$('invCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('invLink').value); } catch(e){ $('invLink').select(); document.execCommand('copy'); }
+  $('invCopy').textContent = 'Copied'; setTimeout(() => $('invCopy').textContent = 'Copy link', 1500);
+});
+$('invClose').addEventListener('click', () => $('inviteBox').classList.add('hidden'));
 
 /* ---------- Users events ---------- */
 $('addUser').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('uName').value.trim(); if (!name) return;
   if (usersList().some(u => u.name.toLowerCase() === name.toLowerCase())) { toast(`${name} is already on the list.`); return; }
-  const u = { id: uid(), name, department: $('uDept').value, role: $('uRole').value.trim() };
+  const u = { id: uid(), name, email: $('uEmail').value.trim(), department: $('uDept').value, role: $('uRole').value.trim(), access: $('uAccess').value };
   setUser(u);
-  $('uName').value=''; $('uRole').value='';
+  $('uName').value=''; $('uEmail').value=''; $('uRole').value=''; $('uAccess').value='member';
   renderAll(); $('uName').focus();
-  toast(`${name} added`);
+  toast(`${name} added. Create their invite link to let them in.`);
 });
 $('tbUsers').addEventListener('change', e => {
   const tr = e.target.closest('tr'), f = e.target.dataset.uf; if (!tr || !f) return;
   const u = Object.assign({}, doc.users[tr.dataset.uid]);
   const v = e.target.value.trim();
   if (f === 'name' && !v) { e.target.value = u.name; return; }
+  if (f === 'access' && tr.dataset.uid === me && v !== 'admin' && !confirm("Remove your own admin access? You won't be able to manage people any more.")) { e.target.value = 'admin'; return; }
   u[f] = v; setUser(u); renderHeader();
 });
 $('tbUsers').addEventListener('click', e => {
   if (e.target.closest('[data-goowner]')) return;
+  const inv = e.target.closest('[data-uact=invite]');
+  if (inv) { createInvite(inv.closest('tr').dataset.uid, inv); return; }
   const b = e.target.closest('[data-uact=del]'); if (!b) return;
   const id = b.closest('tr').dataset.uid, u = doc.users[id];
   const owned = BASE.filter(r => L(r.id).owner === id).length;
-  if (!confirm(`Delete ${u.name}?` + (owned ? ` They're responsible for ${owned} line${owned===1?'':'s'}, which will show them as a removed user until someone else takes over.` : ''))) return;
+  if (!confirm(`Delete ${u.name}? Their link stops working straight away.` + (owned ? ` They're responsible for ${owned} line${owned===1?'':'s'}, which will show them as a removed user until someone else takes over.` : ''))) return;
   setUser(Object.assign({}, u, { deleted:true }));
-  if (me === id) { me = ''; showGate(); }
   renderAll();
   toast(`${u.name} deleted`, () => setUser(Object.assign({}, u, { deleted:false })));
 });
@@ -939,7 +996,7 @@ function download(name, text, type){
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 const stamp = () => new Date().toISOString().slice(0,10);
-const HIST_ACTIONS = ['Changed','Removed','Brought back','Added person','Edited person','Deleted person','Restored person','Added department','Removed department','Changed setting','Restored backup'];
+const HIST_ACTIONS = ['Created invite link','Admin set up','Changed','Removed','Brought back','Added person','Edited person','Deleted person','Restored person','Added department','Removed department','Changed setting','Restored backup'];
 async function loadHistory(){
   if (mode !== 'shared' || histLoading) return histCache;
   histLoading = true;
