@@ -48,6 +48,9 @@ input:focus,select:focus{outline:2px solid var(--teal);outline-offset:-1px;borde
 .btn.ghost:hover{background:var(--grey-l)}
 .btn.danger{color:#8a2f24}
 .btn:disabled{opacity:.45;cursor:default}
+.range{display:inline-flex;gap:6px;align-items:center}
+.range input{width:88px;text-align:right}
+.range input.bad{border-color:#9b3b2f;outline-color:#9b3b2f}
 .bulk{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--cream);border-bottom:1px solid var(--line)}
 .bulk.show{display:flex}
 .bulk strong{margin-right:6px}
@@ -191,6 +194,12 @@ a{color:var(--teal)}
         <option value="noamt">No amount yet</option>
         <option value="done">Finished</option>
       </select>
+      <span class="range">
+        <select id="rField" title="Value to filter on"><option value="spend">2026 spend</option><option value="month">A month</option><option value="expected">Expected</option></select>
+        <input type="text" inputmode="decimal" id="rMin" placeholder="£ min" title="Minimum, e.g. 5000 or 5k">
+        <span class="muted">to</span>
+        <input type="text" inputmode="decimal" id="rMax" placeholder="£ max" title="Maximum, e.g. 50000 or 50k">
+      </span>
       <button class="btn" id="clearF">Clear filters</button>
       <button class="btn" id="xlsBtn">Download Excel</button>
     </div>
@@ -390,7 +399,7 @@ let inviteToken = '', acc = {};          // acc: who has a password, last sign-i
 { const m = location.hash.match(/[#&]invite=([\w-]+)/);
   if (m) { inviteToken = m[1]; try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} } }
 let saveTimer = null, saving = false, dirtyRender = false, pollStarted = false;
-const ui = { tab:'active', q:'', dept:'all', owner:'all', status:'all', sort:'rank', dir:1, qR:'', qH:'', hWho:'all', hWhat:'all' };
+const ui = { tab:'active', q:'', dept:'all', owner:'all', status:'all', sort:'rank', dir:1, rField:'spend', rMin:null, rMax:null, qR:'', qH:'', hWho:'all', hWhat:'all' };
 const sel = new Set(), selR = new Set();
 
 /* ---------- Helpers ---------- */
@@ -699,6 +708,12 @@ function filtered(){
     if (ui.status === 'done' && st !== 'done') return false;
     if (ui.status === 'todo' && st === 'done') return false;
     if (ui.status === 'noamt' && l.expected != null) return false;
+    if (ui.rMin != null || ui.rMax != null) {
+      const v = ui.rField === 'expected' ? l.expected : r[ui.rField];
+      if (v == null) return false;
+      if (ui.rMin != null && v < ui.rMin) return false;
+      if (ui.rMax != null && v > ui.rMax) return false;
+    }
     return true;
   });
   const k = ui.sort, d = ui.dir;
@@ -913,7 +928,23 @@ $('q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => 
 $('fDept').addEventListener('change', e => { ui.dept = e.target.value; renderActive(); });
 $('fOwner').addEventListener('change', e => { ui.owner = e.target.value; renderActive(); });
 $('fStatus').addEventListener('change', e => { ui.status = e.target.value; renderActive(); });
-$('clearF').addEventListener('click', () => { ui.q=''; ui.dept='all'; ui.owner='all'; ui.status='all'; $('q').value=''; renderActive(); });
+let rT;
+function readRange(){
+  for (const k of ['rMin','rMax']) {
+    const el = $(k), v = parseAmt(el.value);
+    el.classList.toggle('bad', v === undefined);
+    ui[k] = (v === undefined || v === null) ? null : v;
+  }
+  if (ui.rMin != null && ui.rMax != null && ui.rMin > ui.rMax) [ui.rMin, ui.rMax] = [ui.rMax, ui.rMin];
+  renderActive();
+}
+['rMin','rMax'].forEach(k => $(k).addEventListener('input', () => { clearTimeout(rT); rT = setTimeout(readRange, 250); }));
+$('rField').addEventListener('change', e => { ui.rField = e.target.value; readRange(); });
+$('clearF').addEventListener('click', () => {
+  ui.q=''; ui.dept='all'; ui.owner='all'; ui.status='all'; ui.rMin = ui.rMax = null;
+  $('q').value=''; $('rMin').value=''; $('rMax').value=''; $('rMin').classList.remove('bad'); $('rMax').classList.remove('bad');
+  renderActive();
+});
 document.querySelectorAll('#view-active th.sort').forEach(th => th.addEventListener('click', () => {
   const k = th.dataset.sort;
   if (ui.sort === k) ui.dir = -ui.dir; else { ui.sort = k; ui.dir = (k==='spend'||k==='month'||k==='expected') ? -1 : 1; }
