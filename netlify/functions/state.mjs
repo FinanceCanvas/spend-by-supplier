@@ -59,7 +59,10 @@ async function issueToken(store, userId) {
 }
 
 function keyMatches(given) {
-  const want = process.env.ADMIN_KEY || "";
+  // Ignore stray spaces, line breaks and wrapping quotes from copy-pasting
+  const tidy = (v) => String(v || "").trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+  const want = tidy(process.env.ADMIN_KEY);
+  given = tidy(given);
   const a = Buffer.from(sha(given)), b = Buffer.from(sha(want));
   return want.length > 0 && timingSafeEqual(a, b);
 }
@@ -73,7 +76,7 @@ export default async (req) => {
 
   // ---- Admin set-up / recovery (no token needed, ADMIN_KEY required) ----
   if (req.method === "POST" && patch.op === "setup") {
-    if (!process.env.ADMIN_KEY) return json({ error: "nokey" }, 403);
+    if (!String(process.env.ADMIN_KEY || "").trim()) return json({ error: "nokey" }, 403);
     if (!keyMatches(String(patch.key || ""))) { await sleep(800); return json({ error: "badkey" }, 403); }
     const name = clip(patch.name, 80).trim();
     if (!name) return json({ error: "noname" }, 400);

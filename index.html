@@ -147,7 +147,7 @@ a{color:var(--teal)}
       <form id="setupForm" style="display:grid;gap:8px;margin-top:10px">
         <input type="text" id="setName" placeholder="Your full name" required autocomplete="name">
         <input type="email" id="setEmail" placeholder="Your email (optional)" autocomplete="email">
-        <input type="password" id="setKey" placeholder="Admin key" required autocomplete="off">
+        <div style="display:flex;gap:6px"><input type="password" id="setKey" placeholder="Admin key" required autocomplete="new-password" style="flex:1"><button type="button" class="btn" id="showKey">Show</button></div>
         <button class="btn primary">Sign me in as admin</button>
       </form>
       <p class="small muted">The admin key is the ADMIN_KEY variable set in Netlify. Use this to set the page up the first time, or to get back in if you lose your link.</p>
@@ -547,6 +547,7 @@ function hideAuth(){
   $('authView').classList.add('hidden'); $('tabs').classList.remove('hidden');
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== 'view-' + ui.tab));
 }
+$('showKey').addEventListener('click', () => { const k = $('setKey'); const show = k.type === 'password'; k.type = show ? 'text' : 'password'; $('showKey').textContent = show ? 'Hide' : 'Show'; });
 $('setupForm').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = e.target.querySelector('button'); btn.disabled = true;
@@ -555,7 +556,7 @@ $('setupForm').addEventListener('submit', async e => {
       body: JSON.stringify({ op:'setup', name: $('setName').value.trim(), email: $('setEmail').value.trim(), key: $('setKey').value }) });
     const out = await res.json().catch(() => ({}));
     if (out.token) { token = out.token; lsSet(LS_TOKEN, token); $('setKey').value = ''; mode = 'connecting'; await load(); toast("You're in as an admin. Add people on the Users tab."); }
-    else $('authErr').textContent = out.error === 'badkey' ? "That admin key isn't right." : out.error === 'nokey' ? 'Admin set-up is off: add an ADMIN_KEY variable in Netlify and deploy again.' : "That didn't work. Try again.";
+    else $('authErr').textContent = out.error === 'badkey' ? "That admin key doesn't match the ADMIN_KEY set in Netlify. Use Show to check what you've typed, and remember Netlify only picks up a changed key after you deploy again." : out.error === 'nokey' ? 'Admin set-up is off: add an ADMIN_KEY variable in Netlify and deploy again.' : "That didn't work. Try again.";
   } catch(err){ $('authErr').textContent = "We can't reach the site right now. Try again."; }
   btn.disabled = false;
 });
