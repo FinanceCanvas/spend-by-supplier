@@ -93,6 +93,17 @@ tfoot td{font-weight:600;background:#f4f4ef;border-top:2px solid var(--grey-m)}
 .toast.show{display:flex}
 .toast button{background:transparent;border:1px solid #9fa3a3;color:var(--cream);border-radius:6px;padding:3px 10px;cursor:pointer}
 .lock{max-width:420px;margin:60px auto;padding:24px}
+.gate{position:fixed;inset:0;background:rgba(0,84,87,.92);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+.gate .card{background:#fff;border-radius:12px;padding:28px;max-width:440px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.gate h2{font:400 26px/1.2 var(--serif);margin:0 0 6px}
+.gate input{width:100%;font-size:16px;padding:10px 12px;margin:14px 0 10px}
+.gate .btn{width:100%;padding:10px;font-size:15px}
+.who{color:var(--cream);font-size:14px}
+.who b{font-weight:600}
+.who a{color:var(--green-l);margin-left:8px;font-size:13px;cursor:pointer}
+td.ch-from{color:var(--muted);text-decoration:line-through;text-decoration-color:#c9cbc9}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:var(--grey-l);white-space:nowrap}
+.tag.rm{background:#f6e0db} .tag.add{background:var(--green-l)} .tag.ch{background:#e3ecec}
 .lock h2{padding:0 0 8px}
 a{color:var(--teal)}
 .muted{color:var(--muted)}
@@ -108,14 +119,14 @@ a{color:var(--teal)}
       <h1>Spend by supplier · FY26-27</h1>
     </div>
     <div class="me">
-      <label for="meSel">You're</label>
-      <select id="meSel"></select>
+      <span class="who" id="who"></span>
     </div>
   </div>
   <nav id="tabs">
     <button data-tab="active" class="on">Suppliers <span class="n" id="nActive">0</span></button>
     <button data-tab="removed">Removed <span class="n" id="nRemoved">0</span></button>
     <button data-tab="summary">Summary</button>
+    <button data-tab="history">History</button>
     <button data-tab="users">Users <span class="n" id="nUsers">0</span></button>
   </nav>
 </header>
@@ -143,7 +154,7 @@ a{color:var(--teal)}
         <option value="done">Finished</option>
       </select>
       <button class="btn" id="clearF">Clear filters</button>
-      <button class="btn" id="csvBtn">Download CSV</button>
+      <button class="btn" id="xlsBtn">Download Excel</button>
     </div>
     <div class="bulk" id="bulk">
       <strong id="bulkN">0 selected</strong>
@@ -212,6 +223,25 @@ a{color:var(--teal)}
     </div>
   </section>
 
+  <!-- History -->
+  <section id="view-history" class="panel view hidden">
+    <div class="toolbar">
+      <input type="search" id="qH" placeholder="Search suppliers, people or values">
+      <select id="hWho" title="Person"></select>
+      <select id="hWhat" title="Type of change"></select>
+      <button class="btn" id="hRefresh">Refresh</button>
+      <button class="btn" id="xlsBtn3">Download Excel</button>
+    </div>
+    <div class="stats" id="statsH"></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>When</th><th>Who</th><th>What</th><th>Supplier or item</th><th>Field</th><th>Before</th><th>After</th></tr></thead>
+        <tbody id="tbHistory"></tbody>
+      </table>
+      <div id="emptyHistory" class="empty-state hidden"></div>
+    </div>
+  </section>
+
   <!-- Users -->
   <section id="view-users" class="view hidden">
     <div class="grid2">
@@ -260,7 +290,7 @@ a{color:var(--teal)}
             <button class="btn" id="expJson">Download backup</button>
             <label class="btn" for="impJson">Restore from backup</label>
             <input type="file" id="impJson" accept="application/json,.json" class="hidden">
-            <button class="btn" id="csvBtn2">Download CSV</button>
+            <button class="btn" id="xlsBtn2">Download Excel</button>
           </div>
           <p class="small muted" id="impMsg"></p>
         </div>
@@ -268,6 +298,17 @@ a{color:var(--teal)}
     </div>
   </section>
 </main>
+
+<div class="gate hidden" id="gate">
+  <form class="card" id="gateForm" autocomplete="off">
+    <h2>What's your name?</h2>
+    <div class="muted">Type your name so we know who's making each change.</div>
+    <input type="text" id="gateName" list="gateList" placeholder="Your full name" required>
+    <datalist id="gateList"></datalist>
+    <button class="btn primary">Continue</button>
+    <p id="gateErr" class="small" style="color:#8a2f24;margin:10px 0 0"></p>
+  </form>
+</div>
 
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
 
@@ -287,15 +328,17 @@ const DEFAULT_SETTINGS = {
   updatedAt: 0
 };
 const API = 'api/state';
-const LS_ME = 'supplierAlloc.me', LS_CODE = 'supplierAlloc.code';
+const LS_CODE = 'supplierAlloc.code';
 
 let doc = { lines:{}, users:{}, settings:null };
-let pending = { lines:{}, users:{}, settings:null };
+const emptyPending = () => ({ lines:{}, users:{}, settings:null, history:[] });
+let pending = emptyPending();
+let histCache = null, histLoading = false;
 let mode = 'connecting';               // shared | local | locked | offline
-let me = lsGet(LS_ME) || '';
+let me = '';                            // asked every visit, never stored
 let accessCode = lsGet(LS_CODE) || '';
 let saveTimer = null, saving = false, dirtyRender = false, pollStarted = false;
-const ui = { tab:'active', q:'', dept:'all', owner:'all', status:'all', sort:'rank', dir:1, qR:'' };
+const ui = { tab:'active', q:'', dept:'all', owner:'all', status:'all', sort:'rank', dir:1, qR:'', qH:'', hWho:'all', hWhat:'all' };
 const sel = new Set(), selR = new Set();
 
 /* ---------- Helpers ---------- */
@@ -320,7 +363,8 @@ const L = id => doc.lines[id] || {};
 const usersList = () => Object.values(doc.users).filter(u => !u.deleted).sort((a,b) => a.name.localeCompare(b.name));
 const userById = id => (id && doc.users[id] && !doc.users[id].deleted) ? doc.users[id] : null;
 const meUser = () => userById(me);
-const meName = () => (meUser() || {}).name || 'Someone';
+let typedName = '';
+const meName = () => (meUser() || {}).name || typedName || 'Someone';
 const runRate = r => r.month * (Number(S().remainingMonths) || 0);
 const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 function status(r){
@@ -336,20 +380,59 @@ function mergeInto(target, src){
 }
 
 /* ---------- Changes ---------- */
+const FIELD_LABEL = { department:'Department', owner:'Responsible', expected:'Expected', note:'Note' };
+function showVal(f, v){
+  if (v == null || v === '') return '';
+  if (f === 'owner') return (doc.users[v] || {}).name || 'Former user';
+  if (f === 'expected') return '£' + money(v);
+  return String(v);
+}
+function logEv(action, item, field, from, to){
+  pending.history.push({ by: meName(), action, item: item || '', field: field || '', from: from == null ? '' : String(from), to: to == null ? '' : String(to), at: Date.now() });
+}
 function setLine(id, patch, opts){
   if (!canEdit()) return;
-  const rec = Object.assign({}, L(id), patch, { updatedAt: Date.now(), updatedBy: meName() });
+  const before = L(id), name = BYID[id].supplier;
+  for (const f of Object.keys(FIELD_LABEL)) if (f in patch) {
+    const x = before[f] ?? null, y = patch[f] ?? null;
+    if ((x === '' ? null : x) !== (y === '' ? null : y)) logEv('Changed', name, FIELD_LABEL[f], showVal(f, x), showVal(f, y));
+  }
+  if (patch.removed === true && !before.removed) logEv('Removed', name);
+  if (patch.removed === false && before.removed) logEv('Brought back', name);
+  const rec = Object.assign({}, before, patch, { updatedAt: Date.now(), updatedBy: meName() });
   doc.lines[id] = rec; pending.lines[id] = rec;
   if (!opts || !opts.silent) scheduleSave();
 }
-function setUser(u){ if (!canEdit()) return; u.updatedAt = Date.now(); doc.users[u.id] = u; pending.users[u.id] = u; scheduleSave(); }
+function setUser(u, force){
+  if (!force && !canEdit()) return;
+  const prior = doc.users[u.id];
+  if (!prior) logEv('Added person', u.name, '', '', [u.department, u.role].filter(Boolean).join(' · '));
+  else if (u.deleted && !prior.deleted) logEv('Deleted person', u.name);
+  else if (!u.deleted && prior.deleted) logEv('Restored person', u.name);
+  else for (const [f, lab] of [['name','Name'],['department','Department'],['role','Role']])
+    if ((prior[f]||'') !== (u[f]||'')) logEv('Edited person', prior.name, lab, prior[f]||'', u[f]||'');
+  u.updatedAt = Date.now(); doc.users[u.id] = u; pending.users[u.id] = u; scheduleSave();
+}
 function setSettings(patch){
   if (!canEdit()) return;
-  const s = Object.assign({}, S(), patch, { updatedAt: Date.now() });
+  const old = S();
+  if (patch.departments) {
+    patch.departments.filter(d => !old.departments.includes(d)).forEach(d => logEv('Added department', d));
+    old.departments.filter(d => !patch.departments.includes(d)).forEach(d => logEv('Removed department', d));
+  }
+  if ('periodLabel' in patch && patch.periodLabel !== old.periodLabel) logEv('Changed setting', 'Period label', '', old.periodLabel, patch.periodLabel);
+  if ('remainingMonths' in patch && patch.remainingMonths !== old.remainingMonths) logEv('Changed setting', 'Months left', '', old.remainingMonths, patch.remainingMonths);
+  if (patch.roles && patch.roles.join(', ') !== old.roles.join(', ')) logEv('Changed setting', 'Roles to suggest', '', old.roles.join(', '), patch.roles.join(', '));
+  const s = Object.assign({}, old, patch, { updatedAt: Date.now() });
   doc.settings = s; pending.settings = s; scheduleSave();
 }
-function canEdit(){ return mode === 'shared' || mode === 'offline'; }
-function hasPending(){ return pending.settings || Object.keys(pending.lines).length || Object.keys(pending.users).length; }
+function canEdit(){ return (mode === 'shared' || mode === 'offline') && !!meUser(); }
+function hasPending(){ return pending.settings || pending.history.length || Object.keys(pending.lines).length || Object.keys(pending.users).length; }
+function requeue(sent){
+  for (const k of ['lines','users']) for (const [id,rec] of Object.entries(sent[k])) if (newer(pending[k][id], rec)) pending[k][id] = rec;
+  if (sent.settings && newer(pending.settings, sent.settings)) pending.settings = sent.settings;
+  pending.history = sent.history.concat(pending.history);
+}
 
 function scheduleSave(){
   setSync();
@@ -357,22 +440,21 @@ function scheduleSave(){
   saveTimer = setTimeout(flush, 500);
 }
 async function flush(){
-  if (!canEdit()) return;
+  if (mode !== 'shared' && mode !== 'offline') return;
   if (saving) { saveTimer = setTimeout(flush, 400); return; }
   if (!hasPending()) { setSync(); return; }
-  const sent = pending; pending = { lines:{}, users:{}, settings:null };
+  const sent = pending; pending = emptyPending();
   saving = true; setSync();
   try {
     const res = await fetch(API, { method:'POST', headers: headers(true), body: JSON.stringify(sent) });
-    if (res.status === 401) { mergeInto(pending, sent); showLock(true); return; }
+    if (res.status === 401) { requeue(sent); showLock(true); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const server = await res.json();
     applyServer(server);
     mode = 'shared';
+    if (sent.history.length) { histCache = null; if (ui.tab === 'history') loadHistory(); }
   } catch(e){
-    // keep the changes and retry
-    for (const k of ['lines','users']) for (const [id,rec] of Object.entries(sent[k])) if (newer(pending[k][id], rec)) pending[k][id] = rec;
-    if (sent.settings && newer(pending.settings, sent.settings)) pending.settings = sent.settings;
+    requeue(sent);   // keep the changes and retry
     mode = 'offline';
     clearTimeout(saveTimer); saveTimer = setTimeout(flush, 5000);
   } finally { saving = false; setSync(); }
@@ -414,6 +496,7 @@ async function load(){
     }
   } catch(e){ mode = 'nostore'; }
   setSync(); renderAll();
+  if (mode === 'shared' && !meUser()) showGate();
 }
 async function poll(){
   if (mode !== 'shared' || saving || document.hidden) return;
@@ -468,8 +551,9 @@ function ownerOptions(cur, first){
 /* ---------- Render: header bits ---------- */
 function renderHeader(){
   const us = usersList();
-  $('meSel').innerHTML = (us.length ? '<option value="">Pick your name</option>' : '<option value="">Add people under Users</option>') +
-    us.map(u => `<option value="${esc(u.id)}"${u.id===me?' selected':''}>${esc(u.name)}</option>`).join('');
+  const mu = meUser();
+  $('who').innerHTML = mu ? `You're <b>${esc(mu.name)}</b><a id="notMe">Not you?</a>` : (mode === 'shared' ? '<a id="notMe">Type your name</a>' : '');
+  if (mode === 'shared' && me && !mu) { me = ''; showGate(); }
   document.querySelectorAll('[data-period]').forEach(e => e.textContent = S().periodLabel);
   document.querySelectorAll('[data-months]').forEach(e => e.textContent = S().remainingMonths);
   let a = 0, r = 0;
@@ -653,6 +737,7 @@ function renderAll(){
   if (ui.tab === 'active') renderActive();
   else if (ui.tab === 'removed') renderRemoved();
   else if (ui.tab === 'summary') renderSummary();
+  else if (ui.tab === 'history') renderHistory();
   else renderUsers();
 }
 
@@ -662,6 +747,7 @@ function showTab(t){
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== 'view-' + t));
   renderAll();
+  if (t === 'history') loadHistory();
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
 
@@ -767,7 +853,35 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- Me ---------- */
-$('meSel').addEventListener('change', e => { me = e.target.value; lsSet(LS_ME, me); if (ui.tab==='active') renderActive(); });
+function showGate(){
+  if (mode === 'locked') return;
+  $('gateList').innerHTML = usersList().map(u => `<option value="${esc(u.name)}">`).join('');
+  $('gateErr').textContent = '';
+  $('gateName').value = '';
+  $('gate').classList.remove('hidden');
+  setTimeout(() => $('gateName').focus(), 30);
+}
+$('who').addEventListener('click', e => { if (e.target.id === 'notMe') showGate(); });
+$('gateForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const typed = $('gateName').value.trim().replace(/\s+/g, ' ');
+  if (!typed) return;
+  const t = typed.toLowerCase(), us = usersList();
+  let match = us.find(u => u.name.toLowerCase() === t);
+  if (!match) { const starts = us.filter(u => u.name.toLowerCase().startsWith(t)); if (starts.length === 1) match = starts[0]; }
+  typedName = typed;
+  if (!match && us.length === 0) {
+    // First person in: they're added so someone can set up the list
+    match = { id: uid(), name: typed, department: '', role: 'Admin' };
+    me = match.id;
+    setUser(match, true);
+  }
+  if (!match) { $('gateErr').textContent = `We can't find "${typed}" on the list. Check the spelling, or ask Finance to add you on the Users tab.`; return; }
+  me = match.id;
+  $('gate').classList.add('hidden');
+  setSync(); renderAll();
+  toast(`Welcome, ${match.name.split(' ')[0]}`);
+});
 
 /* ---------- Users events ---------- */
 $('addUser').addEventListener('submit', e => {
@@ -777,7 +891,6 @@ $('addUser').addEventListener('submit', e => {
   const u = { id: uid(), name, department: $('uDept').value, role: $('uRole').value.trim() };
   setUser(u);
   $('uName').value=''; $('uRole').value='';
-  if (!me) { me = u.id; lsSet(LS_ME, me); }
   renderAll(); $('uName').focus();
   toast(`${name} added`);
 });
@@ -795,7 +908,7 @@ $('tbUsers').addEventListener('click', e => {
   const owned = BASE.filter(r => L(r.id).owner === id).length;
   if (!confirm(`Delete ${u.name}?` + (owned ? ` They're responsible for ${owned} line${owned===1?'':'s'}, which will show them as a removed user until someone else takes over.` : ''))) return;
   setUser(Object.assign({}, u, { deleted:true }));
-  if (me === id) { me=''; lsSet(LS_ME, ''); }
+  if (me === id) { me = ''; showGate(); }
   renderAll();
   toast(`${u.name} deleted`, () => setUser(Object.assign({}, u, { deleted:false })));
 });
@@ -826,15 +939,108 @@ function download(name, text, type){
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 const stamp = () => new Date().toISOString().slice(0,10);
-function csv(){
-  const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
-  const head = ['Rank','Supplier','Entities','Bills 2026','Spend 2026 (GBP)','A month (GBP)','Status','Department','Responsible','Responsible role','Expected ' + S().periodLabel + ' (GBP)','Run-rate (GBP)','Note','Last changed by','Last changed'];
-  const lines = BASE.map(r => { const l = L(r.id), u = doc.users[l.owner];
-    return [r.rank, r.supplier, r.entities, r.bills, r.spend.toFixed(2), r.month.toFixed(2), l.removed ? 'Removed' : 'Active', l.department||'', u ? u.name : '', u ? (u.role||'') : '', l.expected==null?'':l.expected, Math.round(runRate(r)), l.note||'', l.updatedBy||'', l.updatedAt ? new Date(l.updatedAt).toISOString().slice(0,16).replace('T',' ') : ''].map(q).join(','); });
-  return '﻿' + [head.map(q).join(',')].concat(lines).join('\r\n');
+const HIST_ACTIONS = ['Changed','Removed','Brought back','Added person','Edited person','Deleted person','Restored person','Added department','Removed department','Changed setting','Restored backup'];
+async function loadHistory(){
+  if (mode !== 'shared' || histLoading) return histCache;
+  histLoading = true;
+  if (!histCache) { $('emptyHistory').textContent = 'Loading history…'; $('emptyHistory').classList.remove('hidden'); }
+  try {
+    const res = await fetch(API + '?history=1', { headers: headers(false), cache:'no-store' });
+    if (res.ok) histCache = await res.json();
+  } catch(e){}
+  histLoading = false;
+  if (ui.tab === 'history') renderHistory();
+  return histCache;
 }
-$('csvBtn').addEventListener('click', () => download(`Spend by supplier FY26-27 ${stamp()}.csv`, csv(), 'text/csv'));
-$('csvBtn2').addEventListener('click', () => download(`Spend by supplier FY26-27 ${stamp()}.csv`, csv(), 'text/csv'));
+const fmtWhen = t => new Date(t).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+function histFiltered(){
+  const q = ui.qH.trim().toLowerCase();
+  return (histCache || []).filter(h =>
+    (ui.hWho === 'all' || h.by === ui.hWho) &&
+    (ui.hWhat === 'all' || h.action === ui.hWhat) &&
+    (!q || [h.by,h.item,h.field,h.from,h.to].join(' ').toLowerCase().includes(q))
+  ).slice().reverse();
+}
+function renderHistory(){
+  const all = histCache || [];
+  const people = [...new Set(all.map(h => h.by))].sort();
+  $('hWho').innerHTML = '<option value="all">Everyone</option>' + people.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+  $('hWho').value = people.includes(ui.hWho) ? ui.hWho : 'all';
+  $('hWhat').innerHTML = '<option value="all">Any change</option>' + HIST_ACTIONS.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+  $('hWhat').value = ui.hWhat;
+  if (mode !== 'shared') { $('tbHistory').innerHTML = ''; $('statsH').innerHTML = ''; $('emptyHistory').textContent = "History needs the shared list, which isn't connected."; $('emptyHistory').classList.remove('hidden'); return; }
+  if (!histCache) return;
+  const rows = histFiltered(), MAX = 1000;
+  const cls = a => /Removed|Deleted/.test(a) ? 'rm' : /Added|Brought|Restored/.test(a) ? 'add' : 'ch';
+  $('tbHistory').innerHTML = rows.slice(0, MAX).map(h => `<tr>
+    <td style="white-space:nowrap">${esc(fmtWhen(h.at))}</td><td>${esc(h.by)}</td>
+    <td><span class="tag ${cls(h.action)}">${esc(h.action)}</span></td>
+    <td class="sup">${esc(h.item)}</td><td>${esc(h.field)}</td>
+    <td class="ch-from">${esc(h.from)}</td><td>${esc(h.to)}</td></tr>`).join('');
+  $('emptyHistory').textContent = all.length ? 'No changes match these filters.' : "No changes yet. Every edit, removal and new person shows up here.";
+  $('emptyHistory').classList.toggle('hidden', rows.length > 0);
+  $('statsH').innerHTML = `<span><b>${rows.length.toLocaleString('en-GB')}</b> change${rows.length===1?'':'s'}${rows.length !== all.length ? ` of ${all.length.toLocaleString('en-GB')}` : ''}</span>` +
+    (rows.length > MAX ? `<span>Showing the latest ${MAX.toLocaleString('en-GB')}. Download Excel to see them all.</span>` : '') + '<span class="muted">Newest first</span>';
+}
+$('qH').addEventListener('input', e => { ui.qH = e.target.value; renderHistory(); });
+$('hWho').addEventListener('change', e => { ui.hWho = e.target.value; renderHistory(); });
+$('hWhat').addEventListener('change', e => { ui.hWhat = e.target.value; renderHistory(); });
+$('hRefresh').addEventListener('click', () => { histCache = histCache || []; loadHistory(); });
+
+function loadXLSX(){
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    sc.onload = res; sc.onerror = () => rej(new Error('xlsx'));
+    document.head.appendChild(sc);
+  });
+}
+function sheet(rows, widths, moneyCols, dateCols){
+  const ws = XLSX.utils.aoa_to_sheet(rows, { cellDates: true });
+  ws['!cols'] = widths.map(w => ({ wch: w }));
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let r = 1; r <= range.e.r; r++) {
+    for (const c of moneyCols || []) { const cell = ws[XLSX.utils.encode_cell({r, c})]; if (cell && cell.t === 'n') cell.z = '#,##0'; }
+    for (const c of dateCols || []) { const cell = ws[XLSX.utils.encode_cell({r, c})]; if (cell && cell.t === 'd') cell.z = 'dd/mm/yyyy hh:mm'; }
+  }
+  ws['!autofilter'] = { ref: ws['!ref'] };
+  ws['!freeze'] = { xSplit: 0, ySplit: 1 };
+  return ws;
+}
+async function downloadExcel(btn){
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing…';
+  try {
+    await loadXLSX();
+    if (mode === 'shared') {
+      try { const res = await fetch(API, { headers: headers(false), cache:'no-store' }); if (res.ok) applyServer(await res.json()); } catch(e){}
+      histCache = null; await loadHistory();
+    }
+    const P = S().periodLabel, wb = XLSX.utils.book_new();
+    const lineRow = (r, extra) => { const l = L(r.id), u = doc.users[l.owner];
+      return [r.rank, r.supplier, r.entities, r.bills, r.spend, r.month, l.department||'', u ? u.name : '', u ? (u.role||'') : '', l.expected==null ? null : l.expected, Math.round(runRate(r)), l.note||'', l.updatedBy||'', l.updatedAt ? new Date(l.updatedAt) : null].concat(extra || []); };
+    const head = ['Rank','Supplier','Entities','Bills 2026','Spend 2026 (£)','A month (£)','Department','Responsible','Role','Expected ' + P + ' (£)','Run-rate ' + P + ' (£)','Note','Last changed by','Last changed'];
+    const W = [6,36,26,9,14,12,20,20,18,18,18,30,18,16];
+    XLSX.utils.book_append_sheet(wb, sheet([head].concat(BASE.filter(r => !L(r.id).removed).map(r => lineRow(r))), W, [4,5,9,10], [13]), 'Suppliers');
+    XLSX.utils.book_append_sheet(wb, sheet([head.concat(['Removed by','Removed on'])].concat(BASE.filter(r => L(r.id).removed).map(r => lineRow(r, [L(r.id).removedBy||'', L(r.id).removedAt ? new Date(L(r.id).removedAt) : null]))), W.concat([18,16]), [4,5,9,10], [13,15]), 'Removed');
+    // Summary by department
+    const agg = {};
+    for (const r of BASE) { const l = L(r.id); if (l.removed) continue; const k = l.department || 'No department yet';
+      const a = agg[k] || (agg[k] = [0,0,0,0,0,0]); a[0]++; a[1] += r.spend; a[2] += runRate(r); if (l.expected!=null) a[3] += l.expected; else a[4]++; if (!l.owner) a[5]++; }
+    const sumRows = Object.entries(agg).sort((x,y) => y[1][1] - x[1][1]).map(([k,a]) => [k, a[0], Math.round(a[1]), Math.round(a[2]), Math.round(a[3]), a[4], a[5]]);
+    const tot = sumRows.reduce((t,r) => t.map((v,i) => i ? v + r[i] : v), ['Total',0,0,0,0,0,0]);
+    XLSX.utils.book_append_sheet(wb, sheet([['Department','Lines','Spend 2026 (£)','Run-rate (£)','Expected (£)','No amount','No one responsible']].concat(sumRows, [tot]), [24,8,16,14,14,11,18], [2,3,4]), 'By department');
+    // People
+    const cnt = {}; for (const r of BASE) { const l = L(r.id); if (l.owner && !l.removed) { const c = cnt[l.owner] || (cnt[l.owner] = [0,0]); c[0]++; if (l.expected!=null) c[1] += l.expected; } }
+    XLSX.utils.book_append_sheet(wb, sheet([['Name','Department','Role','Lines','Expected (£)']].concat(usersList().map(u => [u.name, u.department||'', u.role||'', (cnt[u.id]||[0])[0], Math.round((cnt[u.id]||[0,0])[1])])), [24,20,20,8,14], [4]), 'People');
+    // History
+    const hist = (histCache || []).slice().reverse().map(h => [new Date(h.at), h.by, h.action, h.item, h.field, h.from, h.to]);
+    XLSX.utils.book_append_sheet(wb, sheet([['When','Who','What','Supplier or item','Field','Before','After']].concat(hist), [16,20,16,36,14,22,22], [], [0]), 'History');
+    XLSX.writeFile(wb, `Spend by supplier FY26-27 ${stamp()}.xlsx`);
+  } catch(e){ toast("We couldn't build the Excel file. Check your connection and try again."); }
+  btn.disabled = false; btn.textContent = label;
+}
+['xlsBtn','xlsBtn2','xlsBtn3'].forEach(id => $(id).addEventListener('click', e => downloadExcel(e.currentTarget)));
 $('expJson').addEventListener('click', () => download(`Spend by supplier backup ${stamp()}.json`, JSON.stringify(doc, null, 1), 'application/json'));
 $('impJson').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f || !canEdit()) { e.target.value = ''; return; }
@@ -848,6 +1054,7 @@ $('impJson').addEventListener('change', async e => {
       if (newer(doc[k][id], rec)) { doc[k][id] = rec; pending[k][id] = rec; n++; }
     }
     if (data.settings && newer(doc.settings, data.settings)) { doc.settings = data.settings; pending.settings = data.settings; n++; }
+    logEv('Restored backup', f.name, '', '', `${n} change${n===1?'':'s'}`);
     scheduleSave(); renderAll();
     $('impMsg').textContent = `Restored ${n} change${n===1?'':'s'} from ${f.name}. Where both had edits, the most recent one won.`;
   } catch(err){ $('impMsg').textContent = "That file isn't a backup from this page."; }
