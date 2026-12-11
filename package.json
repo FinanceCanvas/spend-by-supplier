@@ -1,0 +1,8 @@
+{
+  "name": "spend-by-supplier-fy26-27",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.0"
+  }
+}

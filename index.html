@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spend by supplier FY26-27 · Canvas Offices</title>
+<style>
+:root{
+  --grey-l:#eaeaea; --grey-m:#cbcdcd; --grey-d:#56595a; --cream:#ffffed;
+  --sage:#a9b9a9; --green-l:#b3c8b4; --teal:#005457; --amber:#ffb820;
+  --ink:#2f3233; --muted:#6c7071; --line:#dcdddb; --white:#fff;
+  --sans:"Akkurat Pro","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --serif:"Miller Display",Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font:14px/1.45 var(--sans)}
+button,input,select{font:inherit;color:inherit}
+header{background:var(--teal);color:var(--cream);padding:22px 28px 0}
+.top{display:flex;gap:20px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+h1{font:400 30px/1.1 var(--serif);margin:0 0 4px;letter-spacing:.2px}
+.sub{color:#d9e6dc;font-size:13px;max-width:760px}
+.me{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.me label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#cfe0d2}
+.me select{background:var(--cream);border:0;border-radius:6px;padding:7px 10px;min-width:200px;color:var(--ink)}
+.pill{font-size:12px;padding:4px 10px;border-radius:999px;background:#2f7477;color:var(--cream);white-space:nowrap}
+.pill.ok{background:var(--green-l);color:#123b3c} .pill.warn{background:var(--amber);color:#3a2b00} .pill.err{background:#9b3b2f}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav button{background:transparent;border:0;color:#e6efe6;padding:10px 16px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap}
+nav button:hover{background:#0b6a6d}
+nav button.on{background:#fff;color:var(--ink);font-weight:600}
+nav .n{display:inline-block;margin-left:6px;font-size:11px;background:var(--grey-m);color:var(--ink);border-radius:999px;padding:0 7px}
+nav button.on .n{background:var(--teal);color:var(--cream)}
+main{padding:20px 28px 60px}
+.banner{background:var(--cream);border-left:4px solid var(--amber);padding:10px 14px;border-radius:6px;margin-bottom:14px;font-size:13px}
+.banner.info{border-left-color:var(--teal)}
+.banner.err{border-left-color:#9b3b2f;background:#fdf3f1}
+body.ro tbody select,body.ro tbody input[type=text],body.ro .bulk,body.ro #addUser,body.ro #addDept,body.ro [data-act],body.ro [data-uact],body.ro [data-deldept],body.ro #sPeriod,body.ro #sMonths,body.ro #sRoles,body.ro label[for=impJson],body.ro #restoreSel{opacity:.5;pointer-events:none}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:10px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
+.toolbar input[type=search]{flex:1 1 220px;min-width:180px}
+input[type=text],input[type=search],input[type=number],select{border:1px solid var(--grey-m);background:#fff;border-radius:6px;padding:6px 9px}
+input:focus,select:focus{outline:2px solid var(--teal);outline-offset:-1px;border-color:var(--teal)}
+.btn{border:1px solid var(--grey-m);background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--grey-d)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:var(--cream)}
+.btn.primary:hover{background:#00686c}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--teal);padding:4px 8px}
+.btn.ghost:hover{background:var(--grey-l)}
+.btn.danger{color:#8a2f24}
+.btn:disabled{opacity:.45;cursor:default}
+.bulk{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--cream);border-bottom:1px solid var(--line)}
+.bulk.show{display:flex}
+.bulk strong{margin-right:6px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;padding:10px 14px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+.stats b{color:var(--ink);font-weight:600}
+.tablewrap{overflow:auto;max-height:calc(100vh - 290px);min-height:320px}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+thead th{position:sticky;top:0;background:#f4f4ef;z-index:1;font-size:12px;font-weight:600;color:var(--grey-d);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;cursor:default}
+thead th.sort{cursor:pointer} thead th.sort:hover{color:var(--teal)}
+thead th .arr{font-size:10px;margin-left:3px}
+tbody tr:hover td{background:#fafaf3}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.rank{color:var(--muted);width:44px}
+.sup{font-weight:600}
+.ent{font-size:12px;color:var(--muted)}
+td select{width:100%;min-width:150px;padding:5px 7px}
+td input.amt{width:120px;text-align:right;font-variant-numeric:tabular-nums}
+td input.note{width:100%;min-width:140px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--grey-m)}
+.dot.part{background:var(--amber)} .dot.done{background:var(--teal)}
+.unset{color:#8a5a00}
+td select.empty{color:var(--muted);background:#fffdf0;border-color:#e8d9a8}
+input.amt.empty{background:#fffdf0;border-color:#e8d9a8}
+.empty-state{padding:40px;text-align:center;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px}
+.panel h2{font:400 21px/1.2 var(--serif);margin:0;padding:14px 16px 4px}
+.panel .hint{padding:0 16px 10px;color:var(--muted);font-size:13px}
+.panel .body{padding:12px 16px 16px}
+.form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--grey-l);border-radius:999px;padding:3px 4px 3px 11px;font-size:13px}
+.chip button{border:0;background:transparent;cursor:pointer;color:var(--muted);border-radius:50%;width:22px;height:22px}
+.chip button:hover{background:var(--grey-m);color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font:400 26px/1.2 var(--serif);margin-top:4px}
+.bar{height:8px;background:var(--grey-l);border-radius:4px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--teal)}
+tfoot td{font-weight:600;background:#f4f4ef;border-top:2px solid var(--grey-m)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--grey-d);color:var(--cream);padding:10px 14px;border-radius:8px;display:none;gap:12px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.2);z-index:10}
+.toast.show{display:flex}
+.toast button{background:transparent;border:1px solid #9fa3a3;color:var(--cream);border-radius:6px;padding:3px 10px;cursor:pointer}
+.lock{max-width:420px;margin:60px auto;padding:24px}
+.lock h2{padding:0 0 8px}
+a{color:var(--teal)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.hidden{display:none!important}
+@media (max-width:700px){header,main{padding-left:14px;padding-right:14px}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1>Spend by supplier · FY26-27</h1>
+    </div>
+    <div class="me">
+      <label for="meSel">You're</label>
+      <select id="meSel"></select>
+    </div>
+  </div>
+  <nav id="tabs">
+    <button data-tab="active" class="on">Suppliers <span class="n" id="nActive">0</span></button>
+    <button data-tab="removed">Removed <span class="n" id="nRemoved">0</span></button>
+    <button data-tab="summary">Summary</button>
+    <button data-tab="users">Users <span class="n" id="nUsers">0</span></button>
+  </nav>
+</header>
+
+<main>
+  <div id="modeBanner" class="banner hidden"></div>
+
+  <section id="lockView" class="panel lock hidden">
+    <h2>Enter the access code</h2>
+    <p class="muted">This page is protected. Ask Finance for the code.</p>
+    <form id="lockForm" class="form"><input type="text" id="lockCode" autocomplete="off" placeholder="Access code" style="flex:1"><button class="btn primary">Open</button></form>
+    <p id="lockErr" class="small" style="color:#8a2f24"></p>
+  </section>
+
+  <!-- Suppliers -->
+  <section id="view-active" class="panel view">
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search suppliers or entities">
+      <select id="fDept" title="Department"></select>
+      <select id="fOwner" title="Owner"></select>
+      <select id="fStatus" title="Status">
+        <option value="all">Any status</option>
+        <option value="todo">Not finished</option>
+        <option value="noamt">No amount yet</option>
+        <option value="done">Finished</option>
+      </select>
+      <button class="btn" id="clearF">Clear filters</button>
+      <button class="btn" id="csvBtn">Download CSV</button>
+    </div>
+    <div class="bulk" id="bulk">
+      <strong id="bulkN">0 selected</strong>
+      <select id="bDept"></select>
+      <select id="bOwner"></select>
+      <button class="btn" id="bMe">Assign to me</button>
+      <button class="btn" id="bRun">Use run-rate amount</button>
+      <button class="btn danger" id="bRemove">Remove</button>
+      <button class="btn ghost" id="bClear">Clear selection</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th style="width:34px"><input type="checkbox" id="allChk" title="Select all shown"></th>
+          <th></th>
+          <th class="sort" data-sort="rank">#</th>
+          <th class="sort" data-sort="supplier">Supplier</th>
+          <th class="sort num" data-sort="spend">2026 spend</th>
+          <th class="sort num" data-sort="month">A month</th>
+          <th class="sort" data-sort="dept">Department</th>
+          <th class="sort" data-sort="owner">Responsible</th>
+          <th class="sort num" data-sort="expected">Expected <span data-period>Dec 26 – Mar 27</span> (£)</th>
+          <th>Note</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="tbActive"></tbody>
+      </table>
+      <div id="emptyActive" class="empty-state hidden">No suppliers match these filters.</div>
+    </div>
+  </section>
+
+  <!-- Removed -->
+  <section id="view-removed" class="panel view hidden">
+    <div class="toolbar">
+      <input type="search" id="qR" placeholder="Search removed suppliers">
+      <button class="btn" id="restoreSel" disabled>Bring back selected</button>
+    </div>
+    <div class="stats" id="statsR"></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th style="width:34px"><input type="checkbox" id="allChkR"></th>
+          <th>#</th><th>Supplier</th><th class="num">2026 spend</th><th class="num">A month</th><th>Department</th><th>Removed by</th><th>Note</th><th></th>
+        </tr></thead>
+        <tbody id="tbRemoved"></tbody>
+      </table>
+      <div id="emptyRemoved" class="empty-state hidden">Nothing's been removed. Lines you remove from Suppliers land here, and you can bring them back any time.</div>
+    </div>
+  </section>
+
+  <!-- Summary -->
+  <section id="view-summary" class="view hidden">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2">
+      <div class="panel">
+        <h2>By department</h2>
+        <div class="hint">Run-rate is 2026's monthly average × <span data-months>4</span> months, for comparison.</div>
+        <div style="overflow:auto"><table id="sumDept"></table></div>
+      </div>
+      <div class="panel">
+        <h2>By person</h2>
+        <div class="hint">Lines each person's responsible for, and how many still need an amount.</div>
+        <div style="overflow:auto"><table id="sumOwner"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Users -->
+  <section id="view-users" class="view hidden">
+    <div class="grid2">
+      <div class="panel" style="grid-column:1/-1">
+        <h2>People</h2>
+        <div class="hint">Add everyone who'll take responsibility for suppliers. They'll then pick their name at the top of the page.</div>
+        <div class="body">
+          <form id="addUser" class="form" style="margin-bottom:14px">
+            <input type="text" id="uName" placeholder="Full name" required style="flex:1 1 200px">
+            <select id="uDept"></select>
+            <input type="text" id="uRole" list="roleList" placeholder="Role" style="flex:0 1 200px">
+            <button class="btn primary">Add person</button>
+          </form>
+          <datalist id="roleList"></datalist>
+          <div style="overflow:auto"><table>
+            <thead><tr><th>Name</th><th>Department</th><th>Role</th><th class="num">Lines</th><th class="num">Expected (£)</th><th></th></tr></thead>
+            <tbody id="tbUsers"></tbody>
+          </table></div>
+          <div id="emptyUsers" class="empty-state hidden">No one's here yet. Add the first person above.</div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Departments</h2>
+        <div class="hint">The list people choose from on each supplier.</div>
+        <div class="body">
+          <div class="chips" id="deptChips"></div>
+          <form id="addDept" class="form"><input type="text" id="newDept" placeholder="New department" style="flex:1"><button class="btn">Add</button></form>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Settings and backup</h2>
+        <div class="body">
+          <div class="form" style="margin-bottom:10px">
+            <label class="small muted" style="width:150px">Period label</label>
+            <input type="text" id="sPeriod" style="flex:1">
+          </div>
+          <div class="form" style="margin-bottom:10px">
+            <label class="small muted" style="width:150px">Months left (run-rate)</label>
+            <input type="number" id="sMonths" min="0" max="12" step="1" style="width:90px">
+          </div>
+          <div class="form" style="margin-bottom:14px">
+            <label class="small muted" style="width:150px">Roles to suggest</label>
+            <input type="text" id="sRoles" style="flex:1" placeholder="Comma-separated">
+          </div>
+          <div class="form">
+            <button class="btn" id="expJson">Download backup</button>
+            <label class="btn" for="impJson">Restore from backup</label>
+            <input type="file" id="impJson" accept="application/json,.json" class="hidden">
+            <button class="btn" id="csvBtn2">Download CSV</button>
+          </div>
+          <p class="small muted" id="impMsg"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+
+<script type="application/json" id="base">[{"id":"s001","rank":1,"supplier":"Heywood & Partners","spend":1458271.58,"share":0.169761363640928,"bills":14,"avg":104162.26,"month":121522.63,"entities":"ASAF, CLK"},{"id":"s002","rank":2,"supplier":"Quarterback Real Estate","spend":889895.67,"share":0.103595176995328,"bills":12,"avg":74157.97,"month":74157.97,"entities":"CLK, FTL, HFL, STRT"},{"id":"s003","rank":3,"supplier":"Olivers Mill Cleaning & Maintenance","spend":594434.7,"share":0.0691997613143401,"bills":245,"avg":2426.26,"month":49536.22,"entities":"ASAF, CLK, FTL, ODS, RNRP, SHS, SKY, SNL"},{"id":"s004","rank":4,"supplier":"Canvas FTL MGMT Limited","spend":427305.64,"share":0.0497438125605241,"bills":29,"avg":14734.68,"month":35608.8,"entities":"FTL, KBH"},{"id":"s005","rank":5,"supplier":"Crown Gas & Power","spend":312738.69,"share":0.0364067620913776,"bills":258,"avg":1212.17,"month":26061.56,"entities":"ASAF, BND, CLK, FTL, ISL, KBH, ODS, RNRP, SHS, SKY"},{"id":"s006","rank":6,"supplier":"Kontor Leasing Limited","spend":229200,"share":0.0266817958191989,"bills":1,"avg":229200,"month":19100,"entities":"HFL"},{"id":"s007","rank":7,"supplier":"City of London","spend":217840.68,"share":0.0253594264610622,"bills":42,"avg":5186.68,"month":18153.39,"entities":"FTL"},{"id":"s008","rank":8,"supplier":"TS and B Contractors","spend":186503.06,"share":0.0217113288245018,"bills":34,"avg":5485.38,"month":15541.92,"entities":"ASAF, BND, CLK, DEN, FTL, ISL, ODS, SKY, SNL, STRT"},{"id":"s009","rank":9,"supplier":"SFI","spend":177959.37,"share":0.0207167346180335,"bills":68,"avg":2617.05,"month":14829.95,"entities":"CLK, FTL, KBH, STRT"},{"id":"s010","rank":10,"supplier":"Wavenet","spend":156182.76,"share":0.0181816601780059,"bills":153,"avg":1020.8,"month":13015.23,"entities":"ASAF, BND, CLK, DEN, ISL, ODS, RNRP, SHS, SKY, SNL"},{"id":"s011","rank":11,"supplier":"Goldservice Contract Cleaning Ltd","spend":135067.55,"share":0.0157235811121267,"bills":36,"avg":3751.88,"month":11255.63,"entities":"BND, DEN, ISL, SKY, SNL"},{"id":"s012","rank":12,"supplier":"Office Space Cleaning Limited","spend":129126.97,"share":0.015032022025706,"bills":21,"avg":6148.9,"month":10760.58,"entities":"FTL"},{"id":"s013","rank":13,"supplier":"Louis Scot Property Ltd","spend":124399.2,"share":0.0144816494523198,"bills":5,"avg":24879.84,"month":10366.6,"entities":"RNRP, SKY"},{"id":"s014","rank":14,"supplier":"CITY & URBAN (SHOREDITCH) LIMITED","spend":110800,"share":0.0128985295670473,"bills":2,"avg":55400,"month":9233.33,"entities":"RNRP"},{"id":"s015","rank":15,"supplier":"Quastels LLP","spend":106078,"share":0.0123488286950654,"bills":5,"avg":21215.6,"month":8839.83,"entities":"HFL"},{"id":"s016","rank":16,"supplier":"Howell Brooks and Partners","spend":103966.2,"share":0.0121029883093281,"bills":4,"avg":25991.55,"month":8663.85,"entities":"SNL"},{"id":"s017","rank":17,"supplier":"Tally Marketplace","spend":100392,"share":0.0116869059593413,"bills":5,"avg":20078.4,"month":8366,"entities":"ASAF, CLK, FTL"},{"id":"s018","rank":18,"supplier":"GRF Tompkins Settlement","spend":96102.43,"share":0.0111875454406146,"bills":1,"avg":96102.43,"month":8008.54,"entities":"SNL"},{"id":"s019","rank":19,"supplier":"OfficeFreedom","spend":92796,"share":0.0108026349251238,"bills":7,"avg":13256.57,"month":7733,"entities":"ASAF, BND, CLK, FTL, ISL, KBH"},{"id":"s020","rank":20,"supplier":"Marline","spend":87084.89,"share":0.0101377890659572,"bills":66,"avg":1319.47,"month":7257.07,"entities":"ASAF, BND, CLK, DEN, FTL, ISL, KBH, ODS, RNRP, SNL"},{"id":"s021","rank":21,"supplier":"Oaktree PM Ltd","spend":66000,"share":0.00768323963380074,"bills":5,"avg":13200,"month":5500,"entities":"HFL"},{"id":"s022","rank":22,"supplier":"Giga Property Care","spend":64372.46,"share":0.00749377327268564,"bills":3,"avg":21457.49,"month":5364.37,"entities":"FTL, KBH"},{"id":"s023","rank":23,"supplier":"RNR Property STRT Limited","spend":63213.24,"share":0.00735882531740845,"bills":9,"avg":7023.69,"month":5267.77,"entities":"KBH"},{"id":"s024","rank":24,"supplier":"Hubble","spend":59280,"share":0.00690094614381375,"bills":7,"avg":8468.57,"month":4940,"entities":"ASAF, BND, CLK, FTL"},{"id":"s025","rank":25,"supplier":"Smartest Energy","spend":58564.4,"share":0.00681764120014788,"bills":68,"avg":861.24,"month":4880.37,"entities":"ISL, RNRP, SNL"},{"id":"s026","rank":26,"supplier":"Vista Workpace Solutions","spend":58514.96,"share":0.00681188575518583,"bills":26,"avg":2250.58,"month":4876.25,"entities":"FTL, STRT"},{"id":"s027","rank":27,"supplier":"Avison Young","spend":57000,"share":0.00663552513828245,"bills":5,"avg":11400,"month":4750,"entities":"STRT"},{"id":"s028","rank":28,"supplier":"Noble Harris","spend":56560,"share":0.00658430354072378,"bills":1,"avg":56560,"month":4713.33,"entities":"ASAF"},{"id":"s029","rank":29,"supplier":"Amazon","spend":54578.59,"share":0.00635364220977213,"bills":158,"avg":345.43,"month":4548.22,"entities":"ASAF, CLK, DEN, FTL, STRT"},{"id":"s030","rank":30,"supplier":"BAUHAUS CRAFTS LTD","spend":51063.74,"share":0.00594446895481964,"bills":4,"avg":12765.93,"month":4255.31,"entities":"ISL, RNRP"},{"id":"s031","rank":31,"supplier":"We Are Flux Ltd","spend":50352,"share":0.00586161336425962,"bills":4,"avg":12588,"month":4196,"entities":"ASAF, CLK, DEN"},{"id":"s032","rank":32,"supplier":"Magenta Compliance","spend":50237.59,"share":0.00584829458476714,"bills":106,"avg":473.94,"month":4186.47,"entities":"ASAF, BND, CLK, DEN, FTL, ISL, KBH, ODS, RNRP, SHS, SKY, SNL, STRT"},{"id":"s033","rank":33,"supplier":"Hagag Daniel LTD","spend":50012.94,"share":0.00582214246683179,"bills":1,"avg":50012.94,"month":4167.74,"entities":"HFL"},{"id":"s034","rank":34,"supplier":"Daytrip Studio Ltd","spend":49200,"share":0.00572750590883328,"bills":3,"avg":16400,"month":4100,"entities":"HFL"},{"id":"s035","rank":35,"supplier":"Office Ready Technology","spend":44829.78,"share":0.00521875670409951,"bills":13,"avg":3448.44,"month":3735.82,"entities":"STRT"},{"id":"s036","rank":36,"supplier":"Hive Re (UK) LTD","spend":44091,"share":0.00513275331354406,"bills":2,"avg":22045.5,"month":3674.25,"entities":"DEN, FTL"},{"id":"s037","rank":37,"supplier":"DCA Security","spend":43924.4,"share":0.0051133589541048,"bills":34,"avg":1291.89,"month":3660.37,"entities":"FTL, STRT"},{"id":"s038","rank":38,"supplier":"Jack Frost AC Limited","spend":43308.43,"share":0.00504165220990431,"bills":47,"avg":921.46,"month":3609.04,"entities":"BND, CLK, DEN, ISL, ODS, RNRP, SHS, SKY, SNL"},{"id":"s039","rank":39,"supplier":"Officio","spend":41670.4,"share":0.00485096467933834,"bills":8,"avg":5208.8,"month":3472.53,"entities":"ASAF, BND, CLK, DEN, FTL"},{"id":"s040","rank":40,"supplier":"Meavo","spend":39787.32,"share":0.00463175021131383,"bills":15,"avg":2652.49,"month":3315.61,"entities":"ASAF, CLK, FTL, ODS, SNL"},{"id":"s041","rank":41,"supplier":"Basic Collection","spend":38994.7,"share":0.00453947915982075,"bills":3,"avg":12998.23,"month":3249.56,"entities":"CLK, HFL"},{"id":"s042","rank":42,"supplier":"Metrus","spend":37048.47,"share":0.00431291322841936,"bills":5,"avg":7409.69,"month":3087.37,"entities":"DEN, ISL"},{"id":"s043","rank":43,"supplier":"Property webmasters","spend":34939.2,"share":0.00406736736686804,"bills":31,"avg":1127.07,"month":2911.6,"entities":"STRT"},{"id":"s044","rank":44,"supplier":"First Mile","spend":34647.56,"share":0.00403341676070438,"bills":90,"avg":384.97,"month":2887.3,"entities":"ASAF, BND, CLK, ISL, ODS, RNRP, SHS, SKY"},{"id":"s045","rank":45,"supplier":"Castle Water","spend":34209.58,"share":0.00398243031684359,"bills":68,"avg":503.08,"month":2850.8,"entities":"CLK, ISL, RNRP, SHS, SKY, SNL"},{"id":"s046","rank":46,"supplier":"Officernd Limited","spend":33660,"share":0.00391845221323838,"bills":23,"avg":1463.48,"month":2805,"entities":"FTL, STRT"},{"id":"s047","rank":47,"supplier":"Nespresso","spend":33621.89,"share":0.00391401572441346,"bills":93,"avg":361.53,"month":2801.82,"entities":"ASAF, BND, CLK, DEN, FTL, ISL, KBH, SHS, SKY, SNL, STRT"},{"id":"s048","rank":48,"supplier":"DCA Security Systems Ltd","spend":31840.2,"share":0.00370660434224458,"bills":47,"avg":677.45,"month":2653.35,"entities":"BND, CLK, DEN, ISL, ODS, RNRP, SHS, SKY, SNL"},{"id":"s049","rank":49,"supplier":"Colliers","spend":31320,"share":0.00364604644440362,"bills":3,"avg":10440,"month":2610,"entities":"CLK, HFL, KBH"},{"id":"s050","rank":50,"supplier":"Southern Pneumatics Ltd","spend":29713.08,"share":0.00345898051361048,"bills":24,"avg":1238.05,"month":2476.09,"entities":"BND, DEN, ISL, RNRP"},{"id":"s051","rank":51,"supplier":"Fresh Ground","spend":28772.02,"share":0.00334942915770466,"bills":43,"avg":669.12,"month":2397.67,"entities":"ASAF, BND, CLK, ISL, KBH, SKY, SNL"},{"id":"s052","rank":52,"supplier":"Make More Noise Ltd","spend":28094.4,"share":0.00327054556920987,"bills":22,"avg":1277.02,"month":2341.2,"entities":"HFL, STRT"},{"id":"s053","rank":53,"supplier":"Montagu Evans LLP","spend":27600,"share":0.0032129911195894,"bills":3,"avg":9200,"month":2300,"entities":"HFL"},{"id":"s054","rank":54,"supplier":"Dynamic Commissioning Ltd","spend":25502.4,"share":0.0029688037945006,"bills":44,"avg":579.6,"month":2125.2,"entities":"ASAF, BND, CLK, DEN, FTL, ISL, ODS, RNRP, SHS, SKY, SNL"},{"id":"s055","rank":55,"supplier":"Free Office Finder","spend":25140,"share":0.00292661582414773,"bills":3,"avg":8380,"month":2095,"entities":"ASAF, DEN, FTL"},{"id":"s056","rank":56,"supplier":"Water2Business","spend":24527.25,"share":0.0028552839289112,"bills":42,"avg":583.98,"month":2043.94,"entities":"ASAF, BND, CLK, ODS, SKY"},{"id":"s057","rank":57,"supplier":"Metric Real Estate Limited","spend":23820,"share":0.00277295103147172,"bills":1,"avg":23820,"month":1985,"entities":"DEN"},{"id":"s058","rank":58,"supplier":"Alina Bataviciute","spend":23370,"share":0.00272056530669581,"bills":33,"avg":708.18,"month":1947.5,"entities":"STRT"},{"id":"s059","rank":59,"supplier":"Compton RE Occupier Services","spend":23256,"share":0.00270729425641924,"bills":2,"avg":11628,"month":1938,"entities":"SNL"},{"id":"s060","rank":60,"supplier":"Spacious Ltd T/a Hubble","spend":23109.3,"share":0.00269021651014229,"bills":6,"avg":3851.55,"month":1925.78,"entities":"ODS, RNRP, SHS, SKY"},{"id":"s061","rank":61,"supplier":"EDR Solutions","spend":22086,"share":0.00257109137200186,"bills":9,"avg":2454,"month":1840.5,"entities":"CLK, DEN, FTL, SHS"},{"id":"s062","rank":62,"supplier":"Re Frsh Ltd","spend":22002,"share":0.00256131270337703,"bills":2,"avg":11001,"month":1833.5,"entities":"HFL, STRT"},{"id":"s063","rank":63,"supplier":"Stories Flooring","spend":20296.48,"share":0.00236276847822188,"bills":1,"avg":20296.48,"month":1691.37,"entities":"KBH"},{"id":"s064","rank":64,"supplier":"London Office Search Ltd","spend":20160,"share":0.00234688046996095,"bills":1,"avg":20160,"month":1680,"entities":"CLK"},{"id":"s065","rank":65,"supplier":"Safeguard Pest Control","spend":19857.13,"share":0.00231162254893233,"bills":33,"avg":601.73,"month":1654.76,"entities":"ASAF, CLK, DEN, FTL, ISL, ODS, RNRP, SHS, SKY"},{"id":"s066","rank":66,"supplier":"Viktorija Palumbo","spend":18780,"share":0.00218623091398148,"bills":38,"avg":494.21,"month":1565,"entities":"FTL, STRT"},{"id":"s067","rank":67,"supplier":"Spring4 Limited","spend":16416,"share":0.00191103123982535,"bills":1,"avg":16416,"month":1368,"entities":"KBH"},{"id":"s068","rank":68,"supplier":"TCK ASSETS LTD C/O Metrus","spend":15728.36,"share":0.00183098119585888,"bills":1,"avg":15728.36,"month":1310.7,"entities":"BND"},{"id":"s069","rank":69,"supplier":"Opstech","spend":15645,"share":0.00182127703137595,"bills":18,"avg":869.17,"month":1303.75,"entities":"STRT"},{"id":"s070","rank":70,"supplier":"Topping Partnership","spend":15338.4,"share":0.00178558489089529,"bills":9,"avg":1704.27,"month":1278.2,"entities":"KBH, STRT"},{"id":"s071","rank":71,"supplier":"VTSL","spend":15113.49,"share":0.00175940250565229,"bills":12,"avg":1259.46,"month":1259.46,"entities":"FTL"},{"id":"s072","rank":72,"supplier":"Bespoke lifts","spend":15037.2,"share":0.00175052137911195,"bills":4,"avg":3759.3,"month":1253.1,"entities":"CLK"},{"id":"s073","rank":73,"supplier":"Opmatura","spend":14620,"share":0.00170195399160859,"bills":2,"avg":7310,"month":1218.33,"entities":"STRT"},{"id":"s074","rank":74,"supplier":"Pozitive Energy","spend":14447.4,"share":0.00168186115583898,"bills":5,"avg":2889.48,"month":1203.95,"entities":"ASAF, KBH"},{"id":"s075","rank":75,"supplier":"Westwing","spend":14363.96,"share":0.00167214767833831,"bills":7,"avg":2051.99,"month":1197.0,"entities":"CLK"},{"id":"s076","rank":76,"supplier":"Breezymoves","spend":13900,"share":0.00161813683196712,"bills":5,"avg":2780,"month":1158.33,"entities":"RNRP, STRT"},{"id":"s077","rank":77,"supplier":"Project Home Interiors","spend":13771,"share":0.0016031195908647,"bills":13,"avg":1059.31,"month":1147.58,"entities":"STRT"},{"id":"s078","rank":78,"supplier":"E-on Next","spend":12993.35,"share":0.00151259123781583,"bills":50,"avg":259.87,"month":1082.78,"entities":"DEN"},{"id":"s079","rank":79,"supplier":"Apex Lift & Escalator Engineers Ltd","spend":12826.42,"share":0.0014931584621784,"bills":41,"avg":312.84,"month":1068.87,"entities":"ASAF, ODS, SKY"},{"id":"s080","rank":80,"supplier":"A E WARD - Rent","spend":12500,"share":0.00145515902155317,"bills":1,"avg":12500,"month":1041.67,"entities":"CLK"},{"id":"s081","rank":81,"supplier":"Top Shine","spend":12325.2,"share":0.00143481007779577,"bills":22,"avg":560.24,"month":1027.1,"entities":"ASAF, BND, CLK, DEN, FTL, ISL, ODS, RNRP, SHS, SKY, SNL"},{"id":"s082","rank":82,"supplier":"Moss","spend":12240,"share":0.00142489171390486,"bills":1,"avg":12240,"month":1020,"entities":"STRT"},{"id":"s083","rank":83,"supplier":"Bibo Limited","spend":12148.4,"share":0.00141422830859492,"bills":22,"avg":552.2,"month":1012.37,"entities":"ASAF, CLK, DEN, FTL, ISL, KBH, ODS, RNRP, SHS, SKY"},{"id":"s084","rank":84,"supplier":"Redemption Roasters","spend":11970.26,"share":0.00139349054634696,"bills":36,"avg":332.51,"month":997.52,"entities":"ASAF, CLK, STRT"},{"id":"s085","rank":85,"supplier":"Journey Further","spend":11850,"share":0.0013794907524324,"bills":1,"avg":11850,"month":987.5,"entities":"STRT"},{"id":"s086","rank":86,"supplier":"Infinity Group","spend":11777.85,"share":0.00137109157456,"bills":7,"avg":1682.55,"month":981.49,"entities":"STRT"},{"id":"s087","rank":87,"supplier":"Flexi Offices","spend":11664,"share":0.00135783798619169,"bills":1,"avg":11664,"month":972,"entities":"DEN"},{"id":"s088","rank":88,"supplier":"Pstr Studio","spend":11251.86,"share":0.00130985964706026,"bills":10,"avg":1125.19,"month":937.65,"entities":"CLK, DEN, ISL, ODS, RNRP, SKY"},{"id":"s089","rank":89,"supplier":"Sara Tetlow","spend":11250,"share":0.00130964311939785,"bills":6,"avg":1875,"month":937.5,"entities":"STRT"},{"id":"s090","rank":90,"supplier":"Kiss the Hippo","spend":11030,"share":0.00128403232061852,"bills":47,"avg":234.68,"month":919.17,"entities":"ASAF, BND, CLK, DEN, SNL"},{"id":"s091","rank":91,"supplier":"SHACHAR SHIMONY","spend":11000,"share":0.00128053993896679,"bills":1,"avg":11000,"month":916.67,"entities":"HFL"},{"id":"s092","rank":92,"supplier":"Morgan's Dairy Ltd","spend":10964.86,"share":0.0012764491959254,"bills":26,"avg":421.73,"month":913.74,"entities":"ASAF, CLK"},{"id":"s093","rank":93,"supplier":"Workspace network","spend":10800,"share":0.00125725739462194,"bills":1,"avg":10800,"month":900,"entities":"FTL"},{"id":"s094","rank":94,"supplier":"Sola 7 Limited","spend":10289.21,"share":0.00119779494049241,"bills":3,"avg":3429.74,"month":857.43,"entities":"SKY"},{"id":"s095","rank":95,"supplier":"Noriko Hatakeyama-Choy","spend":10070,"share":0.00117227610776323,"bills":12,"avg":839.17,"month":839.17,"entities":"STRT"},{"id":"s096","rank":96,"supplier":"freshworks","spend":9877.93,"share":0.00114991671630166,"bills":5,"avg":1975.59,"month":823.16,"entities":"STRT"},{"id":"s097","rank":97,"supplier":"Muslim Care","spend":9841.07,"share":0.0011456257433789,"bills":4,"avg":2460.27,"month":820.09,"entities":"RNRP"},{"id":"s098","rank":98,"supplier":"FMH Facilities Limited","spend":9809.94,"share":0.00114200181535162,"bills":11,"avg":891.81,"month":817.5,"entities":"KBH, STRT"},{"id":"s099","rank":99,"supplier":"The Wildsmith Collection","spend":9764.04,"share":0.00113665847142448,"bills":40,"avg":244.1,"month":813.67,"entities":"ASAF, CLK, DEN, FTL, ISL, KBH, ODS, RNRP, SHS, SKY, SNL"},{"id":"s100","rank":100,"supplier":"David Jensen","spend":9560,"share":0.00111290561968386,"bills":24,"avg":398.33,"month":796.67,"entities":"FTL, STRT"},{"id":"s101","rank":101,"supplier":"Adapt","spend":9360,"share":0.00108962307533901,"bills":1,"avg":9360,"month":780,"entities":"SNL"},{"id":"s102","rank":102,"supplier":"Audeo","spend":9314.4,"share":0.00108431465522839,"bills":2,"avg":4657.2,"month":776.2,"entities":"CLK"},{"id":"s103","rank":103,"supplier":"The Keyholding Company","spend":9282.45,"share":0.0010805952687693,"bills":28,"avg":331.52,"month":773.54,"entities":"ASAF, BND, CLK, DEN, ISL, ODS, RNRP, SNL"},{"id":"s104","rank":104,"supplier":"Maintenance Supply Co Limited","spend":8980.37,"share":0.00104542931379084,"bills":79,"avg":113.68,"month":748.36,"entities":"BND, DEN, ISL, RNRP, SKY"},{"id":"s105","rank":105,"supplier":"Andrews Office Furniture","spend":8642.4,"share":0.00100608530622969,"bills":2,"avg":4321.2,"month":720.2,"entities":"FTL, HFL"},{"id":"s106","rank":106,"supplier":"Viaduct","spend":8578.8,"share":0.000998681457128026,"bills":6,"avg":1429.8,"month":714.9,"entities":"CLK, KBH, STRT"},{"id":"s107","rank":107,"supplier":"FiresTech","spend":8335,"share":0.000970300035571653,"bills":27,"avg":308.7,"month":694.58,"entities":"ASAF, BND, CLK, DEN, FTL, ISL, ODS, RNRP, SHS, SKY, SNL"},{"id":"s108","rank":108,"supplier":"AT&T","spend":8203.35,"share":0.000954974300756656,"bills":6,"avg":1367.22,"month":683.61,"entities":"DEN, KBH, STRT"},{"id":"s109","rank":109,"supplier":"Apex Lifts","spend":8173.51,"share":0.000951500545140404,"bills":21,"avg":389.21,"month":681.13,"entities":"FTL, SNL"},{"id":"s110","rank":110,"supplier":"PMB Roofing","spend":8098,"share":0.000942710220523005,"bills":10,"avg":809.8,"month":674.83,"entities":"ASAF, CLK, DEN, ISL, SKY"},{"id":"s111","rank":111,"supplier":"Scale Real Estate","spend":7953,"share":0.000925830375872989,"bills":3,"avg":2651,"month":662.75,"entities":"ASAF, SKY"},{"id":"s112","rank":112,"supplier":"Found the Space","spend":7920,"share":0.000921988756056088,"bills":1,"avg":7920,"month":660,"entities":"ASAF"},{"id":"s113","rank":113,"supplier":"Thefirstmile","spend":7865.67,"share":0.000915664052884809,"bills":21,"avg":374.56,"month":655.47,"entities":"DEN, SNL"},{"id":"s114","rank":114,"supplier":"Jones Bros","spend":7849.31,"share":0.000913759540757401,"bills":48,"avg":163.53,"month":654.11,"entities":"BND, DEN, FTL, ISL, SNL"},{"id":"s115","rank":115,"supplier":"James Sandrini","spend":7800,"share":0.000908019229449178,"bills":4,"avg":1950,"month":650,"entities":"STRT"},{"id":"s116","rank":116,"supplier":"Your Property Search Ltd","spend":7776,"share":0.000905225324127796,"bills":1,"avg":7776,"month":648,"entities":"SKY"},{"id":"s117","rank":117,"supplier":"A12 design","spend":7644.95,"share":0.000889969436945832,"bills":16,"avg":477.81,"month":637.08,"entities":"STRT"},{"id":"s118","rank":118,"supplier":"Vorboss","spend":7560,"share":0.000880080176235357,"bills":12,"avg":630,"month":630,"entities":"FTL"},{"id":"s119","rank":119,"supplier":"Kone","spend":7467.74,"share":0.000869339938529077,"bills":9,"avg":829.75,"month":622.31,"entities":"CLK"},{"id":"s120","rank":120,"supplier":"Assetspire Ltd","spend":7433.18,"share":0.000865316714866287,"bills":9,"avg":825.91,"month":619.43,"entities":"STRT"},{"id":"s121","rank":121,"supplier":"J.van VLIET","spend":7377.61,"share":0.00085884765992007,"bills":11,"avg":670.69,"month":614.8,"entities":"STRT"},{"id":"s122","rank":122,"supplier":"Rooftop & Friends Ltd","spend":7300,"share":0.000849812868587051,"bills":1,"avg":7300,"month":608.33,"entities":"KBH"},{"id":"s123","rank":123,"supplier":"Measured Survey Pro","spend":7287,"share":0.000848299503204636,"bills":3,"avg":2429,"month":607.25,"entities":"RNRP, SKY"},{"id":"s124","rank":124,"supplier":"Alice Darbyshire","spend":7250,"share":0.000843992232500838,"bills":4,"avg":1812.5,"month":604.17,"entities":"STRT"},{"id":"s125","rank":125,"supplier":"Alliance Disposables Ltd","spend":6740.38,"share":0.000784665981255724,"bills":51,"avg":132.16,"month":561.7,"entities":"ASAF, BND, CLK, DEN, ISL, ODS, RNRP, SKY, SNL"},{"id":"s126","rank":126,"supplier":"Kiss the Hippo Roastery Limited","spend":6660,"share":0.000775308726683529,"bills":27,"avg":246.67,"month":555,"entities":"DEN, ISL, SKY"},{"id":"s127","rank":127,"supplier":"Drax","spend":6613.54,"share":0.00076990019163222,"bills":4,"avg":1653.38,"month":551.13,"entities":"BND"},{"id":"s128","rank":128,"supplier":"Billi","spend":6535.75,"share":0.00076084444600929,"bills":16,"avg":408.48,"month":544.65,"entities":"ASAF, CLK, SKY"},{"id":"s129","rank":129,"supplier":"P&D Limited","spend":6480,"share":0.000754354436773163,"bills":1,"avg":6480,"month":540,"entities":"ODS"},{"id":"s130","rank":130,"supplier":"Hi Bob","spend":6463.41,"share":0.000752423149719758,"bills":11,"avg":587.58,"month":538.62,"entities":"STRT"},{"id":"s131","rank":131,"supplier":"Apple Retail UK","spend":6351,"share":0.000739337195670734,"bills":9,"avg":705.67,"month":529.25,"entities":"STRT"},{"id":"s132","rank":132,"supplier":"Bubba Hospitality Group Ltd","spend":6250,"share":0.000727579510776585,"bills":2,"avg":3125,"month":520.83,"entities":"STRT"},{"id":"s133","rank":133,"supplier":"The Tea Makers of London","spend":6236.6,"share":0.00072601958030548,"bills":28,"avg":222.74,"month":519.72,"entities":"ASAF, BND, FTL, KBH, SKY"},{"id":"s134","rank":134,"supplier":"Security Shutters Limited","spend":6230.4,"share":0.000725297821430789,"bills":14,"avg":445.03,"month":519.2,"entities":"RNRP, SHS, SKY, SNL"},{"id":"s135","rank":135,"supplier":"Costar UK Limited","spend":6000,"share":0.000698476330345521,"bills":5,"avg":1200,"month":500,"entities":"STRT"},{"id":"s136","rank":136,"supplier":"Keystone Law Limited","spend":5777,"share":0.000672516293401013,"bills":2,"avg":2888.5,"month":481.42,"entities":"HFL"},{"id":"s137","rank":137,"supplier":"My OfficeHub Limited","spend":5760,"share":0.000670537277131701,"bills":1,"avg":5760,"month":480,"entities":"ASAF"},{"id":"s138","rank":138,"supplier":"Redee Global Limited","spend":5611.8,"share":0.000653284911772166,"bills":1,"avg":5611.8,"month":467.65,"entities":"ASAF"},{"id":"s139","rank":139,"supplier":"Glyphics","spend":5573.21,"share":0.000648792544840827,"bills":12,"avg":464.43,"month":464.43,"entities":"ASAF, CLK, FTL, STRT"},{"id":"s140","rank":140,"supplier":"Office Coffee Co","spend":5501.87,"share":0.000640487661273019,"bills":17,"avg":323.64,"month":458.49,"entities":"FTL"},{"id":"s141","rank":141,"supplier":"DSK Real Estate Limited","spend":5460,"share":0.000635613460614425,"bills":2,"avg":2730,"month":455,"entities":"ASAF"},{"id":"s142","rank":142,"supplier":"Paramount","spend":5418.2,"share":0.000630747408846351,"bills":14,"avg":387.01,"month":451.52,"entities":"BND, CLK, FTL, ISL, ODS, RNRP, SHS"},{"id":"s143","rank":143,"supplier":"SpaceThreeTwo","spend":5400,"share":0.000628628697310969,"bills":1,"avg":5400,"month":450,"entities":"ODS"},{"id":"s144","rank":144,"supplier":"Soul spaces","spend":5400,"share":0.000628628697310969,"bills":1,"avg":5400,"month":450,"entities":"ODS"},{"id":"s145","rank":145,"supplier":"Glass AT Work","spend":5380.85,"share":0.00062639939368995,"bills":2,"avg":2690.43,"month":448.4,"entities":"STRT"},{"id":"s146","rank":146,"supplier":"YPO Greater London","spend":5100,"share":0.000593704880793693,"bills":1,"avg":5100,"month":425,"entities":"STRT"},{"id":"s147","rank":147,"supplier":"XIX","spend":5040,"share":0.000586720117490238,"bills":1,"avg":5040,"month":420,"entities":"FTL"},{"id":"s148","rank":148,"supplier":"Crown Workspace","spend":4980,"share":0.000579735354186783,"bills":3,"avg":1660,"month":415,"entities":"CLK, KBH"},{"id":"s149","rank":149,"supplier":"Next","spend":4970.35,"share":0.000578611971422144,"bills":6,"avg":828.39,"month":414.2,"entities":"ASAF, CLK, ISL, ODS, SHS"},{"id":"s150","rank":150,"supplier":"Catalyst Commerical Services Ltd","spend":4920,"share":0.000572750590883328,"bills":2,"avg":2460,"month":410,"entities":"STRT"},{"id":"s151","rank":151,"supplier":"Moor Park Golf Club","spend":4890.11,"share":0.00056927101463099,"bills":1,"avg":4890.11,"month":407.51,"entities":"STRT"},{"id":"s152","rank":152,"supplier":"PAT Central LTD","spend":4889.95,"share":0.000569252388595514,"bills":16,"avg":305.62,"month":407.5,"entities":"ASAF, BND, CLK, DEN, FTL, ISL, ODS, RNRP, SHS, SKY, SNL"},{"id":"s153","rank":153,"supplier":"Nettoyer Ltd","spend":4773.79,"share":0.000555729886840024,"bills":2,"avg":2386.89,"month":397.82,"entities":"KBH"},{"id":"s154","rank":154,"supplier":"Architectural Plants","spend":4767.3,"share":0.000554974368276034,"bills":2,"avg":2383.65,"month":397.27,"entities":"KBH, STRT"},{"id":"s155","rank":155,"supplier":"NCG Energy Limited","spend":4729.36,"share":0.000550557669613816,"bills":9,"avg":525.48,"month":394.11,"entities":"KBH"},{"id":"s156","rank":156,"supplier":"Magneta","spend":4700.82,"share":0.000547235250535806,"bills":16,"avg":293.8,"month":391.74,"entities":"BND, CLK, ISL"},{"id":"s157","rank":157,"supplier":"DCA","spend":4680,"share":0.000544811537669507,"bills":3,"avg":1560,"month":390,"entities":"ASAF"},{"id":"s158","rank":158,"supplier":"Breezy Crew","spend":4547.5,"share":0.000529386852041043,"bills":4,"avg":1136.88,"month":378.96,"entities":"BND"},{"id":"s159","rank":159,"supplier":"Able Group","spend":4545.6,"share":0.000529165667869767,"bills":5,"avg":909.12,"month":378.8,"entities":"ISL, SNL, STRT"},{"id":"s160","rank":160,"supplier":"Resident Ltd","spend":4500,"share":0.000523857247759141,"bills":1,"avg":4500,"month":375,"entities":"HFL"},{"id":"s161","rank":161,"supplier":"ProInsight","spend":4482,"share":0.000521761818768105,"bills":12,"avg":373.5,"month":373.5,"entities":"STRT"},{"id":"s162","rank":162,"supplier":"Totzke Limited","spend":4468.8,"share":0.000520225170841344,"bills":1,"avg":4468.8,"month":372.4,"entities":"CLK"},{"id":"s163","rank":163,"supplier":"The Tea Makers","spend":4419.01,"share":0.000514428981426694,"bills":22,"avg":200.86,"month":368.25,"entities":"CLK, DEN, ISL, ODS, RNRP, SHS, SNL"},{"id":"s164","rank":164,"supplier":"Microsoft 365","spend":4389,"share":0.000510935435647749,"bills":1,"avg":4389,"month":365.75,"entities":"STRT"},{"id":"s165","rank":165,"supplier":"Dunelm","spend":4387.65,"share":0.000510778278473421,"bills":7,"avg":626.81,"month":365.64,"entities":"CLK, DEN, ODS, SKY"},{"id":"s166","rank":166,"supplier":"Window Frosting","spend":4030,"share":0.000469143268548742,"bills":9,"avg":447.78,"month":335.83,"entities":"ASAF, CLK, FTL, ISL, SNL, STRT"},{"id":"s167","rank":167,"supplier":"Stylistic Steel","spend":3940.08,"share":0.000458675436611297,"bills":10,"avg":394.01,"month":328.34,"entities":"ASAF, CLK, ISL, KBH, SKY, SNL"},{"id":"s168","rank":168,"supplier":"Evergreen Pots and Soil Ltd","spend":3936,"share":0.000458200472706662,"bills":2,"avg":1968,"month":328,"entities":"CLK, KBH"},{"id":"s169","rank":169,"supplier":"Sainsbury's","spend":3895.01,"share":0.000453428715243185,"bills":37,"avg":105.27,"month":324.58,"entities":"ASAF, CLK, SKY, SNL, STRT"},{"id":"s170","rank":170,"supplier":"Making Moves London Limited","spend":3780,"share":0.000440040088117678,"bills":1,"avg":3780,"month":315,"entities":"CLK"},{"id":"s171","rank":171,"supplier":"Scene by Chloe","spend":3625,"share":0.000421996116250419,"bills":1,"avg":3625,"month":302.08,"entities":"HFL"},{"id":"s172","rank":172,"supplier":"Engie","spend":3396.76,"share":0.000395426076644076,"bills":14,"avg":242.63,"month":283.06,"entities":"FTL, SHS"},{"id":"s173","rank":173,"supplier":"West Elm","spend":3394.16,"share":0.000395123403567592,"bills":3,"avg":1131.39,"month":282.85,"entities":"CLK"},{"id":"s174","rank":174,"supplier":"Lockton Companies LLP","spend":3360,"share":0.000391146744993492,"bills":1,"avg":3360,"month":280,"entities":"HFL"},{"id":"s175","rank":175,"supplier":"Atelier Ellis Architects","spend":3317.69,"share":0.000386221322737339,"bills":2,"avg":1658.85,"month":276.47,"entities":"FTL, STRT"},{"id":"s176","rank":176,"supplier":"LSDM Limited t/as Leyland SDM","spend":3295.9,"share":0.000383684689530967,"bills":39,"avg":84.51,"month":274.66,"entities":"CLK, SKY"},{"id":"s177","rank":177,"supplier":"Google","spend":3271.18,"share":0.000380806967049944,"bills":18,"avg":181.73,"month":272.6,"entities":"STRT"},{"id":"s178","rank":178,"supplier":"Quality Plants Limited","spend":3181.2,"share":0.000370332150349195,"bills":1,"avg":3181.2,"month":265.1,"entities":"CLK"},{"id":"s179","rank":179,"supplier":"Cafe Point","spend":3166.91,"share":0.000368668612555756,"bills":5,"avg":633.38,"month":263.91,"entities":"CLK, STRT"},{"id":"s180","rank":180,"supplier":"AO Retail Limited","spend":3132.96,"share":0.000364716400653217,"bills":1,"avg":3132.96,"month":261.08,"entities":"CLK"},{"id":"s181","rank":181,"supplier":"Noam Ormer","spend":3080.84,"share":0.000358648969596949,"bills":1,"avg":3080.84,"month":256.74,"entities":"STRT"},{"id":"s182","rank":182,"supplier":"Kave Home","spend":3048.59,"share":0.000354894659321342,"bills":1,"avg":3048.59,"month":254.05,"entities":"CLK"},{"id":"s183","rank":183,"supplier":"AT&T (GB) Ltd","spend":3042.93,"share":0.000354235763316383,"bills":5,"avg":608.59,"month":253.58,"entities":"BND, ISL"},{"id":"s184","rank":184,"supplier":"Anthropic","spend":2958.02,"share":0.000344351159114777,"bills":14,"avg":211.29,"month":246.5,"entities":"STRT"},{"id":"s185","rank":185,"supplier":"Dell","spend":2921.45,"share":0.000340093945881321,"bills":1,"avg":2921.45,"month":243.45,"entities":"STRT"},{"id":"s186","rank":186,"supplier":"M. S. Webb & Co. Ltd","spend":2920.43,"share":0.000339975204905162,"bills":1,"avg":2920.43,"month":243.37,"entities":"HFL"},{"id":"s187","rank":187,"supplier":"Knight Frank","spend":2880,"share":0.00033526863856585,"bills":1,"avg":2880,"month":240,"entities":"ISL"},{"id":"s188","rank":188,"supplier":"Ben Weinrich","spend":2841.82,"share":0.000330824000850418,"bills":6,"avg":473.64,"month":236.82,"entities":"STRT"},{"id":"s189","rank":189,"supplier":"Thornbury & Crown","spend":2800,"share":0.00032595562082791,"bills":1,"avg":2800,"month":233.33,"entities":"ASAF"},{"id":"s190","rank":190,"supplier":"Jacobs + MF Ltd","spend":2760,"share":0.00032129911195894,"bills":3,"avg":920,"month":230,"entities":"HFL"},{"id":"s191","rank":191,"supplier":"Dedar Milano","spend":2720.4,"share":0.000316689168178659,"bills":2,"avg":1360.2,"month":226.7,"entities":"CLK, ISL"},{"id":"s192","rank":192,"supplier":"Teamtailor","spend":2700,"share":0.000314314348655485,"bills":1,"avg":2700,"month":225,"entities":"STRT"},{"id":"s193","rank":193,"supplier":"Ergo","spend":2653.2,"share":0.00030886623327879,"bills":1,"avg":2653.2,"month":221.1,"entities":"FTL"},{"id":"s194","rank":194,"supplier":"ABM Electrical Wholesale Limited","spend":2589.51,"share":0.000301451907032172,"bills":4,"avg":647.38,"month":215.79,"entities":"CLK"},{"id":"s195","rank":195,"supplier":"Homyze","spend":2543.89,"share":0.000296141158667111,"bills":7,"avg":363.41,"month":211.99,"entities":"ASAF, CLK, FTL, ODS, RNRP, SHS"},{"id":"s196","rank":196,"supplier":"Habit B'London","spend":2500,"share":0.000291031804310634,"bills":1,"avg":2500,"month":208.33,"entities":"STRT"},{"id":"s197","rank":197,"supplier":"Remove All London","spend":2496,"share":0.000290566153423737,"bills":8,"avg":312,"month":208,"entities":"ASAF, CLK, RNRP, SHS, STRT"},{"id":"s198","rank":198,"supplier":"Lockertec","spend":2486.1,"share":0.000289413667478667,"bills":1,"avg":2486.1,"month":207.18,"entities":"CLK"},{"id":"s199","rank":199,"supplier":"Rugvista","spend":2424,"share":0.000282184437459591,"bills":4,"avg":606,"month":202,"entities":"ASAF, DEN, RNRP, SNL"},{"id":"s200","rank":200,"supplier":"NGN Search","spend":2351.61,"share":0.000273757320533972,"bills":3,"avg":783.87,"month":195.97,"entities":"STRT"},{"id":"s201","rank":201,"supplier":"TT Removals UK","spend":2329.97,"share":0.000271238149235859,"bills":5,"avg":465.99,"month":194.16,"entities":"CLK, STRT"},{"id":"s202","rank":202,"supplier":"The Very Good Hospitality Group","spend":2310,"share":0.000268913387183026,"bills":1,"avg":2310,"month":192.5,"entities":"STRT"},{"id":"s203","rank":203,"supplier":"Salient Creative Collective","spend":2280,"share":0.000265421005531298,"bills":1,"avg":2280,"month":190,"entities":"STRT"},{"id":"s204","rank":204,"supplier":"Jane Clayton & Company","spend":2267.2,"share":0.000263930922693228,"bills":4,"avg":566.8,"month":188.93,"entities":"CLK"},{"id":"s205","rank":205,"supplier":"Vinterior","spend":2240,"share":0.000260764496662328,"bills":2,"avg":1120,"month":186.67,"entities":"CLK"},{"id":"s206","rank":206,"supplier":"Prime Office Search Ltd","spend":2232,"share":0.000259833194888534,"bills":1,"avg":2232,"month":186,"entities":"ISL"},{"id":"s207","rank":207,"supplier":"iHASCO Ltd","spend":2217,"share":0.00025808700406267,"bills":3,"avg":739,"month":184.75,"entities":"STRT"},{"id":"s208","rank":208,"supplier":"win flex limited","spend":2160,"share":0.000251451478924388,"bills":1,"avg":2160,"month":180,"entities":"STRT"},{"id":"s209","rank":209,"supplier":"A1 Shines Window Cleaning Services","spend":2128.4,"share":0.000247772836917901,"bills":4,"avg":532.1,"month":177.37,"entities":"CLK"},{"id":"s210","rank":210,"supplier":"Selecta U.K. Ltd","spend":2076.96,"share":0.000241784566512406,"bills":14,"avg":148.35,"month":173.08,"entities":"ODS, SKY"},{"id":"s211","rank":211,"supplier":"Omega red group","spend":2076.56,"share":0.000241738001423716,"bills":2,"avg":1038.28,"month":173.05,"entities":"CLK"},{"id":"s212","rank":212,"supplier":"Transport for London","spend":2038.44,"share":0.000237300348471587,"bills":23,"avg":88.63,"month":169.87,"entities":"STRT"},{"id":"s213","rank":213,"supplier":"Viking","spend":2026.68,"share":0.00023593133486411,"bills":5,"avg":405.34,"month":168.89,"entities":"ASAF, CLK, RNRP, SKY"},{"id":"s214","rank":214,"supplier":"Meridian Office Furniture","spend":2012.4,"share":0.000234268961197888,"bills":1,"avg":2012.4,"month":167.7,"entities":"STRT"},{"id":"s215","rank":215,"supplier":"The Enterprise","spend":2000,"share":0.000232825443448507,"bills":1,"avg":2000,"month":166.67,"entities":"STRT"},{"id":"s216","rank":216,"supplier":"Wayfair","spend":1978.88,"share":0.000230366806765691,"bills":6,"avg":329.81,"month":164.91,"entities":"ASAF, FTL, ODS, RNRP, SKY"},{"id":"s217","rank":217,"supplier":"loop + twist","spend":1970,"share":0.00022933306179678,"bills":1,"avg":1970,"month":164.17,"entities":"CLK"},{"id":"s218","rank":218,"supplier":"Hydrotech contracts ltd","spend":1950,"share":0.000227004807362294,"bills":1,"avg":1950,"month":162.5,"entities":"ASAF"},{"id":"s219","rank":219,"supplier":"AO","spend":1880,"share":0.000218855916841597,"bills":2,"avg":940,"month":156.67,"entities":"ASAF"},{"id":"s220","rank":220,"supplier":"Tower Leasing","spend":1862.4,"share":0.00021680705293925,"bills":8,"avg":232.8,"month":155.2,"entities":"DEN"},{"id":"s221","rank":221,"supplier":"Clear it Waste services","spend":1812,"share":0.000210939851764347,"bills":4,"avg":453,"month":151,"entities":"RNRP, SHS, SKY"},{"id":"s222","rank":222,"supplier":"Five Environmental Ltd","spend":1800,"share":0.000209542899103656,"bills":1,"avg":1800,"month":150,"entities":"SKY"},{"id":"s223","rank":223,"supplier":"City of westminster","spend":1623.72,"share":0.000189021664518105,"bills":1,"avg":1623.72,"month":135.31,"entities":"ISL"},{"id":"s224","rank":224,"supplier":"All In One Marketing","spend":1556.59,"share":0.000181206878508756,"bills":2,"avg":778.29,"month":129.72,"entities":"CLK, SNL"},{"id":"s225","rank":225,"supplier":"Ikea","spend":1542,"share":0.000179508416898799,"bills":5,"avg":308.4,"month":128.5,"entities":"CLK, STRT"},{"id":"s226","rank":226,"supplier":"National Office Furniture Supplies","spend":1503.84,"share":0.000175066107437801,"bills":1,"avg":1503.84,"month":125.32,"entities":"BND"},{"id":"s227","rank":227,"supplier":"Norwood","spend":1500,"share":0.00017461908258638,"bills":1,"avg":1500,"month":125,"entities":"STRT"},{"id":"s228","rank":228,"supplier":"APL Media","spend":1500,"share":0.00017461908258638,"bills":1,"avg":1500,"month":125,"entities":"STRT"},{"id":"s229","rank":229,"supplier":"Breezy Event Services","spend":1496.7,"share":0.00017423492060469,"bills":1,"avg":1496.7,"month":124.72,"entities":"ISL"},{"id":"s230","rank":230,"supplier":"Poppy Kearns","spend":1442.5,"share":0.000167925351087236,"bills":2,"avg":721.25,"month":120.21,"entities":"STRT"},{"id":"s231","rank":231,"supplier":"Xero","spend":1434.12,"share":0.000166949812479187,"bills":4,"avg":358.53,"month":119.51,"entities":"FTL, STRT"},{"id":"s232","rank":232,"supplier":"Gosia's Table Limited","spend":1350,"share":0.000157157174327742,"bills":1,"avg":1350,"month":112.5,"entities":"STRT"},{"id":"s233","rank":233,"supplier":"TIP Studio","spend":1320,"share":0.000153664792676015,"bills":2,"avg":660,"month":110,"entities":"ISL, STRT"},{"id":"s234","rank":234,"supplier":"Docusign","spend":1315.73,"share":0.000153167710354252,"bills":1,"avg":1315.73,"month":109.64,"entities":"STRT"},{"id":"s235","rank":235,"supplier":"Devono Property Ltd","spend":1304.1,"share":0.000151813830400599,"bills":1,"avg":1304.1,"month":108.67,"entities":"CLK"},{"id":"s236","rank":236,"supplier":"Flash Removals","spend":1302.5,"share":0.00015162757004584,"bills":2,"avg":651.25,"month":108.54,"entities":"ASAF, STRT"},{"id":"s237","rank":237,"supplier":"SSE Energy Solutions","spend":1260.36,"share":0.00014672193795238,"bills":1,"avg":1260.36,"month":105.03,"entities":"ISL"},{"id":"s238","rank":238,"supplier":"Vizion Commercial","spend":1254.22,"share":0.000146007163840993,"bills":1,"avg":1254.22,"month":104.52,"entities":"STRT"},{"id":"s239","rank":239,"supplier":"AO Business","spend":1233,"share":0.000143536885886005,"bills":2,"avg":616.5,"month":102.75,"entities":"SKY"},{"id":"s240","rank":240,"supplier":"Skill Capital Group Limited","spend":1200,"share":0.000139695266069104,"bills":1,"avg":1200,"month":100,"entities":"SNL"},{"id":"s241","rank":241,"supplier":"Synergy Space Advisory Ltd","spend":1200,"share":0.000139695266069104,"bills":1,"avg":1200,"month":100,"entities":"ISL"},{"id":"s242","rank":242,"supplier":"Barker and Stonehouse","spend":1174,"share":0.000136668535304274,"bills":1,"avg":1174,"month":97.83,"entities":"SKY"},{"id":"s243","rank":243,"supplier":"ConservAqua","spend":1151.81,"share":0.000134085337009213,"bills":2,"avg":575.9,"month":95.98,"entities":"HFL"},{"id":"s244","rank":244,"supplier":"Malin & Goetz","spend":1136.56,"share":0.000132310043002918,"bills":2,"avg":568.28,"month":94.71,"entities":"ASAF, SNL"},{"id":"s245","rank":245,"supplier":"Mailchimp","spend":1134.61,"share":0.000132083038195555,"bills":5,"avg":226.92,"month":94.55,"entities":"STRT"},{"id":"s246","rank":246,"supplier":"V&R Consultants","spend":1115.91,"share":0.000129906120299312,"bills":8,"avg":139.49,"month":92.99,"entities":"STRT"},{"id":"s247","rank":247,"supplier":"Pressford Safety Services Limited","spend":1056,"share":0.000122931834140812,"bills":1,"avg":1056,"month":88,"entities":"STRT"},{"id":"s248","rank":248,"supplier":"Powerleague","spend":1050,"share":0.000122233357810466,"bills":1,"avg":1050,"month":87.5,"entities":"STRT"},{"id":"s249","rank":249,"supplier":"Handyman Services","spend":1035,"share":0.000120487166984602,"bills":1,"avg":1035,"month":86.25,"entities":"STRT"},{"id":"s250","rank":250,"supplier":"Workspace Advisory Ltd","spend":1020,"share":0.000118740976158739,"bills":1,"avg":1020,"month":85,"entities":"KBH"},{"id":"s251","rank":251,"supplier":"Beliani","spend":1019.88,"share":0.000118727006632132,"bills":1,"avg":1019.88,"month":84.99,"entities":"CLK"},{"id":"s252","rank":252,"supplier":"Asda","spend":972.81,"share":0.000113247459820571,"bills":1,"avg":972.81,"month":81.07,"entities":"STRT"},{"id":"s253","rank":253,"supplier":"Solo Fitness","spend":962.5,"share":0.000112047244659594,"bills":1,"avg":962.5,"month":80.21,"entities":"FTL"},{"id":"s254","rank":254,"supplier":"Milo Mulvagh Visuals","spend":950,"share":0.000110592085638041,"bills":1,"avg":950,"month":79.17,"entities":"STRT"},{"id":"s255","rank":255,"supplier":"Target Lifts","spend":945.04,"share":0.000110014678538289,"bills":4,"avg":236.26,"month":78.75,"entities":"DEN"},{"id":"s256","rank":256,"supplier":"eBay","spend":933.76,"share":0.000108701543037239,"bills":5,"avg":186.75,"month":77.81,"entities":"CLK, STRT"},{"id":"s257","rank":257,"supplier":"Where Saints Go","spend":926.76,"share":0.000107886653985169,"bills":1,"avg":926.76,"month":77.23,"entities":"SKY"},{"id":"s258","rank":258,"supplier":"Ted Rand-Bell","spend":920,"share":0.000107099703986313,"bills":1,"avg":920,"month":76.67,"entities":"STRT"},{"id":"s259","rank":259,"supplier":"Leylands SDM","spend":900.01,"share":0.000104772613679045,"bills":8,"avg":112.5,"month":75.0,"entities":"ISL"},{"id":"s260","rank":260,"supplier":"Franchi","spend":890.27,"share":0.000103638753769451,"bills":6,"avg":148.38,"month":74.19,"entities":"BND, DEN, ISL"},{"id":"s261","rank":261,"supplier":"Energy Metering Solutions","spend":883.56,"share":0.000102857624406681,"bills":1,"avg":883.56,"month":73.63,"entities":"HFL"},{"id":"s262","rank":262,"supplier":"GCUC UK LASHMAR LTD","spend":864,"share":0.000100580591569755,"bills":1,"avg":864,"month":72,"entities":"STRT"},{"id":"s263","rank":263,"supplier":"Designer Carpet","spend":860,"share":0.000100114940682858,"bills":1,"avg":860,"month":71.67,"entities":"STRT"},{"id":"s264","rank":264,"supplier":"Gallery Direct","spend":839.88,"share":9.77727167217661e-05,"bills":1,"avg":839.88,"month":69.99,"entities":"CLK"},{"id":"s265","rank":265,"supplier":"Togather","spend":826.87,"share":9.62581872121335e-05,"bills":1,"avg":826.87,"month":68.91,"entities":"STRT"},{"id":"s266","rank":266,"supplier":"Melinek Fine","spend":810,"share":9.42943045966454e-05,"bills":2,"avg":405,"month":67.5,"entities":"HFL"},{"id":"s267","rank":267,"supplier":"Gophr","spend":800.75,"share":9.3217486920696e-05,"bills":18,"avg":44.49,"month":66.73,"entities":"ASAF, CLK, ODS, SKY, STRT"},{"id":"s268","rank":268,"supplier":"Tolleck Winner","spend":800,"share":9.31301773794028e-05,"bills":1,"avg":800,"month":66.67,"entities":"STRT"},{"id":"s269","rank":269,"supplier":"Choiceness","spend":800,"share":9.31301773794028e-05,"bills":1,"avg":800,"month":66.67,"entities":"STRT"},{"id":"s270","rank":270,"supplier":"Artfully Walls","spend":791.28,"share":9.21150584459674e-05,"bills":1,"avg":791.28,"month":65.94,"entities":"CLK"},{"id":"s271","rank":271,"supplier":"Jones Dairy","spend":784.26,"share":9.12978411394631e-05,"bills":8,"avg":98.03,"month":65.36,"entities":"DEN"},{"id":"s272","rank":272,"supplier":"Royal Design Group","spend":782.3,"share":9.10696722048836e-05,"bills":1,"avg":782.3,"month":65.19,"entities":"CLK"},{"id":"s273","rank":273,"supplier":"Office Furniture","spend":765.6,"share":8.91255797520885e-05,"bills":1,"avg":765.6,"month":63.8,"entities":"ASAF"},{"id":"s274","rank":274,"supplier":"Belgravia Home","spend":744,"share":8.66110649628447e-05,"bills":1,"avg":744,"month":62,"entities":"CLK"},{"id":"s275","rank":275,"supplier":"Next Day Catering Equipment","spend":743.98,"share":8.66087367084102e-05,"bills":1,"avg":743.98,"month":62.0,"entities":"CLK"},{"id":"s276","rank":276,"supplier":"Robert Gerrard & Co. Ltd","spend":727.11,"share":8.4644854092922e-05,"bills":1,"avg":727.11,"month":60.59,"entities":"ODS"},{"id":"s277","rank":277,"supplier":"Unite Lift Services","spend":720,"share":8.38171596414626e-05,"bills":1,"avg":720,"month":60,"entities":"FTL"},{"id":"s278","rank":278,"supplier":"Xpand Logistics","spend":714,"share":8.3118683311117e-05,"bills":1,"avg":714,"month":59.5,"entities":"STRT"},{"id":"s279","rank":279,"supplier":"Dj Billy M","spend":700,"share":8.14889052069775e-05,"bills":1,"avg":700,"month":58.33,"entities":"STRT"},{"id":"s280","rank":280,"supplier":"Homedetail","spend":699,"share":8.13724924852532e-05,"bills":1,"avg":699,"month":58.25,"entities":"CLK"},{"id":"s281","rank":281,"supplier":"Regalraum","spend":674.95,"share":7.8572766527785e-05,"bills":1,"avg":674.95,"month":56.25,"entities":"SNL"},{"id":"s282","rank":282,"supplier":"Booking.com","spend":671.64,"share":7.81874404188777e-05,"bills":3,"avg":223.88,"month":55.97,"entities":"STRT"},{"id":"s283","rank":283,"supplier":"Hydro-X Training","spend":660,"share":7.68323963380074e-05,"bills":2,"avg":330,"month":55,"entities":"STRT"},{"id":"s284","rank":284,"supplier":"Nkuku","spend":660,"share":7.68323963380074e-05,"bills":1,"avg":660,"month":55,"entities":"BND"},{"id":"s285","rank":285,"supplier":"Billy Morris","spend":650,"share":7.56682691207648e-05,"bills":1,"avg":650,"month":54.17,"entities":"STRT"},{"id":"s286","rank":286,"supplier":"Alfie OFlaherty","spend":649.98,"share":7.56659408663303e-05,"bills":2,"avg":324.99,"month":54.16,"entities":"STRT"},{"id":"s287","rank":287,"supplier":"Silver Sain","spend":630,"share":7.33400146862797e-05,"bills":2,"avg":315,"month":52.5,"entities":"SNL"},{"id":"s288","rank":288,"supplier":"POPTOP","spend":630,"share":7.33400146862797e-05,"bills":1,"avg":630,"month":52.5,"entities":"STRT"},{"id":"s289","rank":289,"supplier":"Smartsearch","spend":619.2,"share":7.20827572916578e-05,"bills":1,"avg":619.2,"month":51.6,"entities":"STRT"},{"id":"s290","rank":290,"supplier":"DAALS","spend":599.96,"share":6.98429765256832e-05,"bills":1,"avg":599.96,"month":50.0,"entities":"DEN"},{"id":"s291","rank":291,"supplier":"Sp Rugsdirect Online","spend":585,"share":6.81014422086883e-05,"bills":1,"avg":585,"month":48.75,"entities":"CLK"},{"id":"s292","rank":292,"supplier":"Polyteck","spend":576,"share":6.70537277131701e-05,"bills":2,"avg":288,"month":48,"entities":"DEN, ISL"},{"id":"s293","rank":293,"supplier":"Yu Energy","spend":575.72,"share":6.70211321510873e-05,"bills":1,"avg":575.72,"month":47.98,"entities":"KBH"},{"id":"s294","rank":294,"supplier":"LAMP TWIST","spend":562.8,"share":6.55170797864099e-05,"bills":1,"avg":562.8,"month":46.9,"entities":"CLK"},{"id":"s295","rank":295,"supplier":"PPL PRS","spend":553.91,"share":6.44821706902813e-05,"bills":1,"avg":553.91,"month":46.16,"entities":"CLK"},{"id":"s296","rank":296,"supplier":"CarpetVista","spend":521,"share":6.06510280183361e-05,"bills":1,"avg":521,"month":43.42,"entities":"RNRP"},{"id":"s297","rank":297,"supplier":"Luka Sam","spend":520,"share":6.05346152966119e-05,"bills":1,"avg":520,"month":43.33,"entities":"KBH"},{"id":"s298","rank":298,"supplier":"IM Electrical Contracts Ltd","spend":515.34,"share":5.99921320133768e-05,"bills":2,"avg":257.67,"month":42.95,"entities":"ASAF, ODS"},{"id":"s299","rank":299,"supplier":"Zapier","spend":515.33,"share":5.99909678861596e-05,"bills":7,"avg":73.62,"month":42.94,"entities":"STRT"},{"id":"s300","rank":300,"supplier":"Voucher Express","spend":500,"share":5.82063608621268e-05,"bills":3,"avg":166.67,"month":41.67,"entities":"SKY, STRT"},{"id":"s301","rank":301,"supplier":"CityVan","spend":500,"share":5.82063608621268e-05,"bills":2,"avg":250,"month":41.67,"entities":"SKY"},{"id":"s302","rank":302,"supplier":"Two Tribes","spend":498,"share":5.79735354186783e-05,"bills":1,"avg":498,"month":41.5,"entities":"STRT"},{"id":"s303","rank":303,"supplier":"SHAKESPEARE MARTINEAU","spend":497,"share":5.7857122696954e-05,"bills":1,"avg":497,"month":41.42,"entities":"STRT"},{"id":"s304","rank":304,"supplier":"ABM Electrical","spend":463,"share":5.38990901583294e-05,"bills":1,"avg":463,"month":38.58,"entities":"FTL"},{"id":"s305","rank":305,"supplier":"Screwfix","spend":458.56,"share":5.33822176738737e-05,"bills":8,"avg":57.32,"month":38.21,"entities":"ASAF, CLK, STRT"},{"id":"s306","rank":306,"supplier":"MDF Direct","spend":445.57,"share":5.18700164186757e-05,"bills":1,"avg":445.57,"month":37.13,"entities":"CLK"},{"id":"s307","rank":307,"supplier":"The Cheese Toaster","spend":444,"share":5.16872484455686e-05,"bills":1,"avg":444,"month":37,"entities":"STRT"},{"id":"s308","rank":308,"supplier":"Soundtrack","spend":432,"share":5.02902957848775e-05,"bills":4,"avg":108,"month":36,"entities":"CLK"},{"id":"s309","rank":309,"supplier":"Safelincs Ltd","spend":432,"share":5.02902957848775e-05,"bills":1,"avg":432,"month":36,"entities":"KBH"},{"id":"s310","rank":310,"supplier":"Lagkagehuset Net","spend":421.9,"share":4.91145272954626e-05,"bills":1,"avg":421.9,"month":35.16,"entities":"CLK"},{"id":"s311","rank":311,"supplier":"The George","spend":418.45,"share":4.87129034055139e-05,"bills":3,"avg":139.48,"month":34.87,"entities":"STRT"},{"id":"s312","rank":312,"supplier":"Tonys Chocolonely Ltd","spend":414.72,"share":4.82786839534824e-05,"bills":2,"avg":207.36,"month":34.56,"entities":"STRT"},{"id":"s313","rank":313,"supplier":"James Hurren","spend":414,"share":4.8194866793841e-05,"bills":1,"avg":414,"month":34.5,"entities":"STRT"},{"id":"s314","rank":314,"supplier":"V and P Fox","spend":408,"share":4.74963904634955e-05,"bills":1,"avg":408,"month":34,"entities":"CLK"},{"id":"s315","rank":315,"supplier":"Adexa Direc","spend":403.2,"share":4.6937609399219e-05,"bills":3,"avg":134.4,"month":33.6,"entities":"CLK"},{"id":"s316","rank":316,"supplier":"SSE SWALEC","spend":400.09,"share":4.65755658346566e-05,"bills":3,"avg":133.36,"month":33.34,"entities":"SHS"},{"id":"s317","rank":317,"supplier":"Paul Abela","spend":395,"share":4.59830250810802e-05,"bills":1,"avg":395,"month":32.92,"entities":"CLK"},{"id":"s318","rank":318,"supplier":"L and S printing","spend":390,"share":4.54009614724589e-05,"bills":1,"avg":390,"month":32.5,"entities":"CLK"},{"id":"s319","rank":319,"supplier":"OHS ONLINE HOME SHOP","spend":385.95,"share":4.49294899494757e-05,"bills":1,"avg":385.95,"month":32.16,"entities":"CLK"},{"id":"s320","rank":320,"supplier":"GoCardless","spend":385.03,"share":4.48223902454893e-05,"bills":1,"avg":385.03,"month":32.09,"entities":"FTL"},{"id":"s321","rank":321,"supplier":"LIBERTY","spend":385,"share":4.48188978638376e-05,"bills":2,"avg":192.5,"month":32.08,"entities":"STRT"},{"id":"s322","rank":322,"supplier":"Technical Drain Solutions","spend":384,"share":4.47024851421134e-05,"bills":2,"avg":192,"month":32,"entities":"CLK, SHS"},{"id":"s323","rank":323,"supplier":"King & McGaw","spend":382.45,"share":4.45220454234408e-05,"bills":1,"avg":382.45,"month":31.87,"entities":"CLK"},{"id":"s324","rank":324,"supplier":"BCS Supplies Ltd","spend":377.88,"share":4.39900392851609e-05,"bills":1,"avg":377.88,"month":31.49,"entities":"CLK"},{"id":"s325","rank":325,"supplier":"Trim and Tuck Carpets Ltd","spend":375.64,"share":4.37292747884986e-05,"bills":1,"avg":375.64,"month":31.3,"entities":"BND"},{"id":"s326","rank":326,"supplier":"The Grapevine","spend":366.5,"share":4.26652625119389e-05,"bills":2,"avg":183.25,"month":30.54,"entities":"ASAF, CLK"},{"id":"s327","rank":327,"supplier":"1Password","spend":347.15,"share":4.04126763465746e-05,"bills":3,"avg":115.72,"month":28.93,"entities":"STRT"},{"id":"s328","rank":328,"supplier":"PizzaExpress","spend":342.63,"share":3.9886490844381e-05,"bills":1,"avg":342.63,"month":28.55,"entities":"STRT"},{"id":"s329","rank":329,"supplier":"Azo Print Ltd","spend":342,"share":3.98131508296947e-05,"bills":2,"avg":171,"month":28.5,"entities":"STRT"},{"id":"s330","rank":330,"supplier":"Kit Collection","spend":336,"share":3.91146744993492e-05,"bills":1,"avg":336,"month":28,"entities":"CLK"},{"id":"s331","rank":331,"supplier":"Toolstation Limited","spend":332.45,"share":3.87014093372281e-05,"bills":2,"avg":166.22,"month":27.7,"entities":"ISL"},{"id":"s332","rank":332,"supplier":"Bosch","spend":325.58,"share":3.79016539389825e-05,"bills":2,"avg":162.79,"month":27.13,"entities":"ISL, SNL"},{"id":"s333","rank":333,"supplier":"Branded Cups Ltd","spend":321,"share":3.73684836734854e-05,"bills":1,"avg":321,"month":26.75,"entities":"STRT"},{"id":"s334","rank":334,"supplier":"Argos","spend":318.8,"share":3.7112375685692e-05,"bills":5,"avg":63.76,"month":26.57,"entities":"CLK, FTL"},{"id":"s335","rank":335,"supplier":"Adobe","spend":301.8,"share":3.51333594163797e-05,"bills":4,"avg":75.45,"month":25.15,"entities":"STRT"},{"id":"s336","rank":336,"supplier":"Goodbye Rubbish","spend":300,"share":3.49238165172761e-05,"bills":1,"avg":300,"month":25,"entities":"SNL"},{"id":"s337","rank":337,"supplier":"JYJ HOLDINGS UK LIMITED","spend":292.8,"share":3.40856449208614e-05,"bills":1,"avg":292.8,"month":24.4,"entities":"STRT"},{"id":"s338","rank":338,"supplier":"Endole","spend":280.8,"share":3.26886922601704e-05,"bills":6,"avg":46.8,"month":23.4,"entities":"STRT"},{"id":"s339","rank":339,"supplier":"B&Q","spend":276.81,"share":3.22242055004906e-05,"bills":4,"avg":69.2,"month":23.07,"entities":"CLK"},{"id":"s340","rank":340,"supplier":"Doordeals","spend":268.82,"share":3.12940678539138e-05,"bills":1,"avg":268.82,"month":22.4,"entities":"FTL"},{"id":"s341","rank":341,"supplier":"Data Room Supplies","spend":268.8,"share":3.12917395994794e-05,"bills":1,"avg":268.8,"month":22.4,"entities":"FTL"},{"id":"s342","rank":342,"supplier":"La Redoute","spend":267.66,"share":3.11590290967137e-05,"bills":2,"avg":133.83,"month":22.3,"entities":"CLK"},{"id":"s343","rank":343,"supplier":"Destilado London Ltd","spend":266.18,"share":3.09867382685618e-05,"bills":1,"avg":266.18,"month":22.18,"entities":"STRT"},{"id":"s344","rank":344,"supplier":"Too Tasty Treats","spend":266,"share":3.09657839786514e-05,"bills":1,"avg":266,"month":22.17,"entities":"STRT"},{"id":"s345","rank":345,"supplier":"Salons Direct Ltd","spend":259.99,"share":3.02661435210887e-05,"bills":1,"avg":259.99,"month":21.67,"entities":"CLK"},{"id":"s346","rank":346,"supplier":"Data Comms Direct Ltd","spend":257.77,"share":3.00077072788608e-05,"bills":2,"avg":128.88,"month":21.48,"entities":"CLK"},{"id":"s347","rank":347,"supplier":"BOC A Linde Company","spend":254.88,"share":2.96712745130777e-05,"bills":6,"avg":42.48,"month":21.24,"entities":"CLK"},{"id":"s348","rank":348,"supplier":"Joiin","spend":251,"share":2.92195931527876e-05,"bills":2,"avg":125.5,"month":20.92,"entities":"STRT"},{"id":"s349","rank":349,"supplier":"Lilleys Cider Ltd","spend":250.1,"share":2.91148217032358e-05,"bills":1,"avg":250.1,"month":20.84,"entities":"STRT"},{"id":"s350","rank":350,"supplier":"ASOS","spend":250,"share":2.91031804310634e-05,"bills":5,"avg":50,"month":20.83,"entities":"STRT"},{"id":"s351","rank":351,"supplier":"Uber","spend":247.36,"share":2.87958508457114e-05,"bills":10,"avg":24.74,"month":20.61,"entities":"STRT"},{"id":"s352","rank":352,"supplier":"Workplace Professional Limited","spend":247.36,"share":2.87958508457114e-05,"bills":1,"avg":247.36,"month":20.61,"entities":"SHS"},{"id":"s353","rank":353,"supplier":"Rose Locksmith","spend":245.56,"share":2.85863079466077e-05,"bills":2,"avg":122.78,"month":20.46,"entities":"RNRP, SNL"},{"id":"s354","rank":354,"supplier":"BSH Home Appliances","spend":243.3,"share":2.83232151955109e-05,"bills":1,"avg":243.3,"month":20.27,"entities":"SNL"},{"id":"s355","rank":355,"supplier":"H10 HOTELS WATERLOO, LTD","spend":241.4,"share":2.81020310242348e-05,"bills":1,"avg":241.4,"month":20.12,"entities":"STRT"},{"id":"s356","rank":356,"supplier":"Grammarly, Inc.","spend":240,"share":2.79390532138209e-05,"bills":2,"avg":120,"month":20,"entities":"STRT"},{"id":"s357","rank":357,"supplier":"EC Employement Consultancy","spend":240,"share":2.79390532138209e-05,"bills":1,"avg":240,"month":20,"entities":"STRT"},{"id":"s358","rank":358,"supplier":"Washroom Hub Limited","spend":239.8,"share":2.7915770669476e-05,"bills":1,"avg":239.8,"month":19.98,"entities":"CLK"},{"id":"s359","rank":359,"supplier":"Square Pig","spend":236.35,"share":2.75141467795273e-05,"bills":9,"avg":26.26,"month":19.7,"entities":"STRT"},{"id":"s360","rank":360,"supplier":"TOTM Ltd","spend":235.75,"share":2.74442991464928e-05,"bills":3,"avg":78.58,"month":19.65,"entities":"SKY"},{"id":"s361","rank":361,"supplier":"Subcold","spend":234.99,"share":2.73558254779823e-05,"bills":1,"avg":234.99,"month":19.58,"entities":"ASAF"},{"id":"s362","rank":362,"supplier":"Homebase","spend":229.98,"share":2.67725977421438e-05,"bills":1,"avg":229.98,"month":19.16,"entities":"SKY"},{"id":"s363","rank":363,"supplier":"Aura Online Ltd","spend":224.34,"share":2.6116029991619e-05,"bills":1,"avg":224.34,"month":18.7,"entities":"ASAF"},{"id":"s364","rank":364,"supplier":"Xink","spend":219,"share":2.54943860576115e-05,"bills":3,"avg":73,"month":18.25,"entities":"STRT"},{"id":"s365","rank":365,"supplier":"Tst Riding House Fitzr","spend":212.38,"share":2.4723733839797e-05,"bills":1,"avg":212.38,"month":17.7,"entities":"STRT"},{"id":"s366","rank":366,"supplier":"Jewson","spend":200.12,"share":2.32965138714576e-05,"bills":1,"avg":200.12,"month":16.68,"entities":"CLK"},{"id":"s367","rank":367,"supplier":"Fahrenheit Security Ltd","spend":198,"share":2.30497189014022e-05,"bills":1,"avg":198,"month":16.5,"entities":"STRT"},{"id":"s368","rank":368,"supplier":"Jax First Aid","spend":192.23,"share":2.23780174970533e-05,"bills":1,"avg":192.23,"month":16.02,"entities":"STRT"},{"id":"s369","rank":369,"supplier":"Pizza Union","spend":189.25,"share":2.2031107586315e-05,"bills":1,"avg":189.25,"month":15.77,"entities":"STRT"},{"id":"s370","rank":370,"supplier":"Leyland","spend":183.53,"share":2.13652268180523e-05,"bills":6,"avg":30.59,"month":15.29,"entities":"RNRP, STRT"},{"id":"s371","rank":371,"supplier":"Artur Mryhlod","spend":180,"share":2.09542899103656e-05,"bills":1,"avg":180,"month":15,"entities":"CLK"},{"id":"s372","rank":372,"supplier":"Red Parrot Publishing Limited","spend":180,"share":2.09542899103656e-05,"bills":1,"avg":180,"month":15,"entities":"STRT"},{"id":"s373","rank":373,"supplier":"Frank's Catering","spend":166,"share":1.93245118062261e-05,"bills":1,"avg":166,"month":13.83,"entities":"STRT"},{"id":"s374","rank":374,"supplier":"Deliveroo","spend":154.53,"share":1.79892578880489e-05,"bills":4,"avg":38.63,"month":12.88,"entities":"ASAF"},{"id":"s375","rank":375,"supplier":"ClassBento Limited","spend":153,"share":1.78111464238108e-05,"bills":1,"avg":153,"month":12.75,"entities":"STRT"},{"id":"s376","rank":376,"supplier":"HSD Online","spend":152,"share":1.76947337020865e-05,"bills":1,"avg":152,"month":12.67,"entities":"CLK"},{"id":"s377","rank":377,"supplier":"One4all","spend":150,"share":1.7461908258638e-05,"bills":2,"avg":75,"month":12.5,"entities":"STRT"},{"id":"s378","rank":378,"supplier":"M&S","spend":150,"share":1.7461908258638e-05,"bills":2,"avg":75,"month":12.5,"entities":"STRT"},{"id":"s379","rank":379,"supplier":"Buildrite","spend":150,"share":1.7461908258638e-05,"bills":1,"avg":150,"month":12.5,"entities":"STRT"},{"id":"s380","rank":380,"supplier":"Costco Wholesale UK Limited","spend":147.36,"share":1.7154578673286e-05,"bills":1,"avg":147.36,"month":12.28,"entities":"SKY"},{"id":"s381","rank":381,"supplier":"The Three Crowns","spend":138.7,"share":1.6146444503154e-05,"bills":3,"avg":46.23,"month":11.56,"entities":"STRT"},{"id":"s382","rank":382,"supplier":"Netlify, Inc.","spend":137.18,"share":1.59694971661331e-05,"bills":9,"avg":15.24,"month":11.43,"entities":"STRT"},{"id":"s383","rank":383,"supplier":"RENSAT Limited","spend":135,"share":1.57157174327742e-05,"bills":1,"avg":135,"month":11.25,"entities":"CLK"},{"id":"s384","rank":384,"supplier":"Timpson Ltd","spend":132,"share":1.53664792676015e-05,"bills":4,"avg":33,"month":11,"entities":"ASAF, STRT"},{"id":"s385","rank":385,"supplier":"Sharmilla Paris Williams","spend":129.45,"share":1.50696268272046e-05,"bills":2,"avg":64.72,"month":10.79,"entities":"STRT"},{"id":"s386","rank":386,"supplier":"ALG ID Cards Ltd","spend":125.28,"share":1.45841857776145e-05,"bills":1,"avg":125.28,"month":10.44,"entities":"SNL"},{"id":"s387","rank":387,"supplier":"Guru","spend":124.7,"share":1.45166663990144e-05,"bills":1,"avg":124.7,"month":10.39,"entities":"STRT"},{"id":"s388","rank":388,"supplier":"Mile Stojanov","spend":120,"share":1.39695266069104e-05,"bills":1,"avg":120,"month":10,"entities":"FTL"},{"id":"s389","rank":389,"supplier":"Etsy","spend":119.25,"share":1.38822170656172e-05,"bills":1,"avg":119.25,"month":9.94,"entities":"CLK"},{"id":"s390","rank":390,"supplier":"Roasting Team","spend":112.5,"share":1.30964311939785e-05,"bills":1,"avg":112.5,"month":9.38,"entities":"DEN"},{"id":"s391","rank":391,"supplier":"Water Plus","spend":107.83,"share":1.25527837835263e-05,"bills":1,"avg":107.83,"month":8.99,"entities":"ISL"},{"id":"s392","rank":392,"supplier":"HMRC","spend":100,"share":1.16412721724254e-05,"bills":1,"avg":100,"month":8.33,"entities":"CLK"},{"id":"s393","rank":393,"supplier":"Selfridges","spend":100,"share":1.16412721724254e-05,"bills":1,"avg":100,"month":8.33,"entities":"STRT"},{"id":"s394","rank":394,"supplier":"J P Dawkins","spend":94.9,"share":1.10475672916317e-05,"bills":1,"avg":94.9,"month":7.91,"entities":"SNL"},{"id":"s395","rank":395,"supplier":"180 House Club","spend":93.89,"share":1.09299904426902e-05,"bills":1,"avg":93.89,"month":7.82,"entities":"STRT"},{"id":"s396","rank":396,"supplier":"o2","spend":93.6,"share":1.08962307533901e-05,"bills":1,"avg":93.6,"month":7.8,"entities":"STRT"},{"id":"s397","rank":397,"supplier":"Mark Homer","spend":92.13,"share":1.07251040524555e-05,"bills":1,"avg":92.13,"month":7.68,"entities":"STRT"},{"id":"s398","rank":398,"supplier":"Celuxius","spend":84.95,"share":9.88926071047534e-06,"bills":1,"avg":84.95,"month":7.08,"entities":"ASAF"},{"id":"s399","rank":399,"supplier":"Mathilda Stone","spend":84.04,"share":9.78332513370627e-06,"bills":3,"avg":28.01,"month":7.0,"entities":"STRT"},{"id":"s400","rank":400,"supplier":"Hawksmoor Borough","spend":83.69,"share":9.74258068110278e-06,"bills":1,"avg":83.69,"month":6.97,"entities":"STRT"},{"id":"s401","rank":401,"supplier":"Mirror Outlet","spend":82.49,"share":9.60288541503368e-06,"bills":1,"avg":82.49,"month":6.87,"entities":"CLK"},{"id":"s402","rank":402,"supplier":"LinkedIn","spend":79.16,"share":9.21523105169191e-06,"bills":2,"avg":39.58,"month":6.6,"entities":"STRT"},{"id":"s403","rank":403,"supplier":"CROCUS.CO.UK LIMITED","spend":78.97,"share":9.1931126345643e-06,"bills":1,"avg":78.97,"month":6.58,"entities":"SKY"},{"id":"s404","rank":404,"supplier":"88 COFFEE","spend":78.4,"share":9.12675738318148e-06,"bills":1,"avg":78.4,"month":6.53,"entities":"STRT"},{"id":"s405","rank":405,"supplier":"Poole Waite & Co. Ltd.","spend":77.92,"share":9.07087927675384e-06,"bills":1,"avg":77.92,"month":6.49,"entities":"CLK"},{"id":"s406","rank":406,"supplier":"Lola's Cupcakes LTD","spend":77.5,"share":9.02198593362965e-06,"bills":2,"avg":38.75,"month":6.46,"entities":"SHS, SKY"},{"id":"s407","rank":407,"supplier":"LED & Power","spend":75.12,"share":8.74492365592593e-06,"bills":1,"avg":75.12,"month":6.26,"entities":"SKY"},{"id":"s408","rank":408,"supplier":"Flipnode LLC","spend":72.81,"share":8.4760102687429e-06,"bills":1,"avg":72.81,"month":6.07,"entities":"STRT"},{"id":"s409","rank":409,"supplier":"Light Effects Design","spend":70.2,"share":8.1721730650426e-06,"bills":1,"avg":70.2,"month":5.85,"entities":"CLK"},{"id":"s410","rank":410,"supplier":"Dominos Pizza","spend":67.55,"share":7.86367935247333e-06,"bills":1,"avg":67.55,"month":5.63,"entities":"ASAF"},{"id":"s411","rank":411,"supplier":"workwear Express","spend":64.78,"share":7.54121611329715e-06,"bills":1,"avg":64.78,"month":5.4,"entities":"CLK"},{"id":"s412","rank":412,"supplier":"The Ship Tavern","spend":64.75,"share":7.53772373164542e-06,"bills":3,"avg":21.58,"month":5.4,"entities":"STRT"},{"id":"s413","rank":413,"supplier":"247blinds","spend":63.78,"share":7.42480339157289e-06,"bills":1,"avg":63.78,"month":5.32,"entities":"CLK"},{"id":"s414","rank":414,"supplier":"David Penton & Son","spend":63.2,"share":7.35728401297283e-06,"bills":3,"avg":21.07,"month":5.27,"entities":"STRT"},{"id":"s415","rank":415,"supplier":"High Security Locking","spend":60.48,"share":7.04064140988285e-06,"bills":1,"avg":60.48,"month":5.04,"entities":"ODS"},{"id":"s416","rank":416,"supplier":"All Bar One","spend":59.25,"share":6.89745376216202e-06,"bills":3,"avg":19.75,"month":4.94,"entities":"STRT"},{"id":"s417","rank":417,"supplier":"Www.landlordvision.co.","spend":58.69,"share":6.83226263799644e-06,"bills":1,"avg":58.69,"month":4.89,"entities":"STRT"},{"id":"s418","rank":418,"supplier":"Davies Turner","spend":57.5,"share":6.69373149914458e-06,"bills":1,"avg":57.5,"month":4.79,"entities":"STRT"},{"id":"s419","rank":419,"supplier":"Bulk Wholesale Sweets","spend":55.01,"share":6.40386382205119e-06,"bills":1,"avg":55.01,"month":4.58,"entities":"STRT"},{"id":"s420","rank":420,"supplier":"Strava","spend":54.99,"share":6.4015355676167e-06,"bills":1,"avg":54.99,"month":4.58,"entities":"STRT"},{"id":"s421","rank":421,"supplier":"TST - London Bridge Rooftop","spend":51.75,"share":6.02435834923012e-06,"bills":1,"avg":51.75,"month":4.31,"entities":"STRT"},{"id":"s422","rank":422,"supplier":"Jasmine Ward","spend":51.5,"share":5.99525516879906e-06,"bills":1,"avg":51.5,"month":4.29,"entities":"STRT"},{"id":"s423","rank":423,"supplier":"Trainline","spend":51.4,"share":5.98361389662663e-06,"bills":2,"avg":25.7,"month":4.28,"entities":"STRT"},{"id":"s424","rank":424,"supplier":"Feelunique International Limited","spend":50,"share":5.82063608621268e-06,"bills":1,"avg":50,"month":4.17,"entities":"STRT"},{"id":"s425","rank":425,"supplier":"Insegna Signs and Graphics","spend":50,"share":5.82063608621268e-06,"bills":1,"avg":50,"month":4.17,"entities":"STRT"},{"id":"s426","rank":426,"supplier":"Warehouse Brands Group","spend":49.99,"share":5.81947195899544e-06,"bills":1,"avg":49.99,"month":4.17,"entities":"CLK"},{"id":"s427","rank":427,"supplier":"The Smithfield","spend":48.44,"share":5.63903224032284e-06,"bills":1,"avg":48.44,"month":4.04,"entities":"STRT"},{"id":"s428","rank":428,"supplier":"instantprint","spend":47.81,"share":5.56569222563656e-06,"bills":1,"avg":47.81,"month":3.98,"entities":"STRT"},{"id":"s429","rank":429,"supplier":"Bazilika Caf\u00e9 Kft.","spend":46.63,"share":5.42832521400194e-06,"bills":1,"avg":46.63,"month":3.89,"entities":"STRT"},{"id":"s430","rank":430,"supplier":"Diagonal Furniture","spend":45,"share":5.23857247759141e-06,"bills":1,"avg":45,"month":3.75,"entities":"CLK"},{"id":"s431","rank":431,"supplier":"Desenio","spend":43.9,"share":5.11051848369473e-06,"bills":1,"avg":43.9,"month":3.66,"entities":"ODS"},{"id":"s432","rank":432,"supplier":"Flying Tiger Copenhagen","spend":42,"share":4.88933431241865e-06,"bills":1,"avg":42,"month":3.5,"entities":"STRT"},{"id":"s433","rank":433,"supplier":"ALDI STORES","spend":40.68,"share":4.73566951974264e-06,"bills":1,"avg":40.68,"month":3.39,"entities":"SKY"},{"id":"s434","rank":434,"supplier":"Snappy Snaps","spend":40,"share":4.65650886897014e-06,"bills":1,"avg":40,"month":3.33,"entities":"STRT"},{"id":"s435","rank":435,"supplier":"Revolut Receipts","spend":39.95,"share":4.65068823288393e-06,"bills":1,"avg":39.95,"month":3.33,"entities":"FTL"},{"id":"s436","rank":436,"supplier":"The Fox","spend":38.58,"share":4.4912028041217e-06,"bills":1,"avg":38.58,"month":3.21,"entities":"STRT"},{"id":"s437","rank":437,"supplier":"Bumbles & Boo","spend":38.4,"share":4.47024851421134e-06,"bills":1,"avg":38.4,"month":3.2,"entities":"STRT"},{"id":"s438","rank":438,"supplier":"Dyson Limited","spend":37.9,"share":4.41204215334921e-06,"bills":1,"avg":37.9,"month":3.16,"entities":"CLK"},{"id":"s439","rank":439,"supplier":"Ransom Spares","spend":37.45,"share":4.3596564285733e-06,"bills":1,"avg":37.45,"month":3.12,"entities":"SKY"},{"id":"s440","rank":440,"supplier":"Licensed Taxi","spend":35.91,"share":4.18038083711795e-06,"bills":1,"avg":35.91,"month":2.99,"entities":"STRT"},{"id":"s441","rank":441,"supplier":"Diptesh","spend":33.85,"share":3.94057063036598e-06,"bills":5,"avg":6.77,"month":2.82,"entities":"SKY"},{"id":"s442","rank":442,"supplier":"Wristbands DCD Ltd.","spend":30.96,"share":3.60413786458289e-06,"bills":1,"avg":30.96,"month":2.58,"entities":"STRT"},{"id":"s443","rank":443,"supplier":"Good Old Deli","spend":29.4,"share":3.42253401869305e-06,"bills":1,"avg":29.4,"month":2.45,"entities":"SKY"},{"id":"s444","rank":444,"supplier":"Marks & Spencer","spend":28,"share":3.2595562082791e-06,"bills":1,"avg":28,"month":2.33,"entities":"STRT"},{"id":"s445","rank":445,"supplier":"Waitrose","spend":26.95,"share":3.13732285046863e-06,"bills":1,"avg":26.95,"month":2.25,"entities":"STRT"},{"id":"s446","rank":446,"supplier":"Uber London Ltd.","spend":26.63,"share":3.10007077951687e-06,"bills":2,"avg":13.31,"month":2.22,"entities":"RNRP, SNL"},{"id":"s447","rank":447,"supplier":"Caff\u00e8 Nero","spend":24.9,"share":2.89867677093391e-06,"bills":1,"avg":24.9,"month":2.08,"entities":"STRT"},{"id":"s448","rank":448,"supplier":"UK POS","spend":23.34,"share":2.71707292504408e-06,"bills":1,"avg":23.34,"month":1.95,"entities":"STRT"},{"id":"s449","rank":449,"supplier":"First4Magnets","spend":23.3,"share":2.71241641617511e-06,"bills":1,"avg":23.3,"month":1.94,"entities":"CLK"},{"id":"s450","rank":450,"supplier":"BOC","spend":23.04,"share":2.6821491085268e-06,"bills":1,"avg":23.04,"month":1.92,"entities":"ASAF"},{"id":"s451","rank":451,"supplier":"MSC","spend":23.02,"share":2.67982085409232e-06,"bills":1,"avg":23.02,"month":1.92,"entities":"FTL"},{"id":"s452","rank":452,"supplier":"Boots","spend":22.7,"share":2.64256878314056e-06,"bills":2,"avg":11.35,"month":1.89,"entities":"STRT"},{"id":"s453","rank":453,"supplier":"RingGo","spend":21.82,"share":2.54012558802321e-06,"bills":1,"avg":21.82,"month":1.82,"entities":"STRT"},{"id":"s454","rank":454,"supplier":"GAIL's Bakery","spend":21.5,"share":2.50287351707145e-06,"bills":1,"avg":21.5,"month":1.79,"entities":"STRT"},{"id":"s455","rank":455,"supplier":"Chin Nyenwe","spend":20.99,"share":2.44350302899208e-06,"bills":1,"avg":20.99,"month":1.75,"entities":"STRT"},{"id":"s456","rank":456,"supplier":"Najeeb Neshwan","spend":20,"share":2.32825443448507e-06,"bills":1,"avg":20,"month":1.67,"entities":"STRT"},{"id":"s457","rank":457,"supplier":"Clare Loran","spend":19.99,"share":2.32709030726783e-06,"bills":1,"avg":19.99,"month":1.67,"entities":"STRT"},{"id":"s458","rank":458,"supplier":"Vistaprint","spend":19.48,"share":2.26771981918846e-06,"bills":1,"avg":19.48,"month":1.62,"entities":"STRT"},{"id":"s459","rank":459,"supplier":"Party Packs","spend":19.21,"share":2.23628838432291e-06,"bills":1,"avg":19.21,"month":1.6,"entities":"STRT"},{"id":"s460","rank":460,"supplier":"Uber Eats","spend":18.59,"share":2.16411249685387e-06,"bills":1,"avg":18.59,"month":1.55,"entities":"CLK"},{"id":"s461","rank":461,"supplier":"Plant Shack","spend":17,"share":1.97901626931231e-06,"bills":1,"avg":17,"month":1.42,"entities":"SKY"},{"id":"s462","rank":462,"supplier":"Tesco","spend":16.8,"share":1.95573372496746e-06,"bills":3,"avg":5.6,"month":1.4,"entities":"CLK"},{"id":"s463","rank":463,"supplier":"TFL","spend":16.75,"share":1.94991308888125e-06,"bills":3,"avg":5.58,"month":1.4,"entities":"SKY, SNL"},{"id":"s464","rank":464,"supplier":"TK Maxx","spend":16.18,"share":1.88355783749842e-06,"bills":2,"avg":8.09,"month":1.35,"entities":"STRT"},{"id":"s465","rank":465,"supplier":"Fleet Street Hardware","spend":15.98,"share":1.86027529315357e-06,"bills":2,"avg":7.99,"month":1.33,"entities":"STRT"},{"id":"s466","rank":466,"supplier":"Creative Mobile Techno","spend":15.85,"share":1.84514163932942e-06,"bills":1,"avg":15.85,"month":1.32,"entities":"STRT"},{"id":"s467","rank":467,"supplier":"The Owl & Pussycat","spend":15.7,"share":1.82767973107078e-06,"bills":1,"avg":15.7,"month":1.31,"entities":"STRT"},{"id":"s468","rank":468,"supplier":"J van Vliet London Cash & Carry Ltd","spend":15.6,"share":1.81603845889836e-06,"bills":1,"avg":15.6,"month":1.3,"entities":"SKY"},{"id":"s469","rank":469,"supplier":"Superdrug","spend":14,"share":1.62977810413955e-06,"bills":1,"avg":14,"month":1.17,"entities":"STRT"},{"id":"s470","rank":470,"supplier":"CML*TAXI 7Z8Z3","spend":12.8,"share":1.49008283807045e-06,"bills":1,"avg":12.8,"month":1.07,"entities":"SKY"},{"id":"s471","rank":471,"supplier":"Tsubomi Choy","spend":12.5,"share":1.45515902155317e-06,"bills":1,"avg":12.5,"month":1.04,"entities":"STRT"},{"id":"s472","rank":472,"supplier":"EDEN & WILLOW","spend":11.92,"share":1.3876396429531e-06,"bills":1,"avg":11.92,"month":0.99,"entities":"CLK"},{"id":"s473","rank":473,"supplier":"Txw London Taxi 75289","spend":11.2,"share":1.30382248331164e-06,"bills":1,"avg":11.2,"month":0.93,"entities":"STRT"},{"id":"s474","rank":474,"supplier":"Taxiworld","spend":10.71,"share":1.24678024966676e-06,"bills":1,"avg":10.71,"month":0.89,"entities":"SKY"},{"id":"s475","rank":475,"supplier":"SUNSTAR EXPRESS","spend":9.98,"share":1.16179896280805e-06,"bills":1,"avg":9.98,"month":0.83,"entities":"RNRP"},{"id":"s476","rank":476,"supplier":"Little Waitrose & Partners","spend":8.96,"share":1.04305798664931e-06,"bills":1,"avg":8.96,"month":0.75,"entities":"CLK"},{"id":"s477","rank":477,"supplier":"Tile Enterprise Limite","spend":7.92,"share":9.21988756056088e-07,"bills":1,"avg":7.92,"month":0.66,"entities":"STRT"},{"id":"s478","rank":478,"supplier":"SSP HUNGARY KFT.","spend":5.89,"share":6.85670930955854e-07,"bills":1,"avg":5.89,"month":0.49,"entities":"STRT"},{"id":"s479","rank":479,"supplier":"Sarah Maddox","spend":5.8,"share":6.75193786000671e-07,"bills":1,"avg":5.8,"month":0.48,"entities":"STRT"},{"id":"s480","rank":480,"supplier":"Stroyant Ltd","spend":5.4,"share":6.28628697310969e-07,"bills":1,"avg":5.4,"month":0.45,"entities":"STRT"},{"id":"s481","rank":481,"supplier":"Blank Street","spend":5.2,"share":6.05346152966119e-07,"bills":1,"avg":5.2,"month":0.43,"entities":"STRT"},{"id":"s482","rank":482,"supplier":"Lui Budapest","spend":4.17,"share":4.85441049590137e-07,"bills":1,"avg":4.17,"month":0.35,"entities":"STRT"},{"id":"s483","rank":483,"supplier":"Convenience Express","spend":3.25,"share":3.78341345603824e-07,"bills":1,"avg":3.25,"month":0.27,"entities":"STRT"}]</script>
+<script>
+(function(){
+"use strict";
+
+/* ---------- Data ---------- */
+const BASE = JSON.parse(document.getElementById('base').textContent);
+const BYID = Object.fromEntries(BASE.map(r => [r.id, r]));
+const DEFAULT_SETTINGS = {
+  departments: ['Operations','Sales','Marketing','Property Development','Finance','HR','Central HQ','Co-Founders'],
+  roles: ['Head of department','Budget owner','Finance','Contributor'],
+  remainingMonths: 4,
+  periodLabel: 'Dec 26 – Mar 27',
+  updatedAt: 0
+};
+const API = 'api/state';
+const LS_ME = 'supplierAlloc.me', LS_CODE = 'supplierAlloc.code';
+
+let doc = { lines:{}, users:{}, settings:null };
+let pending = { lines:{}, users:{}, settings:null };
+let mode = 'connecting';               // shared | local | locked | offline
+let me = lsGet(LS_ME) || '';
+let accessCode = lsGet(LS_CODE) || '';
+let saveTimer = null, saving = false, dirtyRender = false, pollStarted = false;
+const ui = { tab:'active', q:'', dept:'all', owner:'all', status:'all', sort:'rank', dir:1, qR:'' };
+const sel = new Set(), selR = new Set();
+
+/* ---------- Helpers ---------- */
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gbp0 = new Intl.NumberFormat('en-GB',{maximumFractionDigits:0});
+const money = n => (n == null || isNaN(n)) ? '' : gbp0.format(Math.round(n));
+const moneyL = n => '£' + money(n||0);
+function parseAmt(s){
+  s = String(s||'').trim().toLowerCase().replace(/[£,\s]/g,'');
+  if (!s) return null;
+  let m = 1;
+  if (s.endsWith('k')) { m = 1e3; s = s.slice(0,-1); }
+  else if (s.endsWith('m')) { m = 1e6; s = s.slice(0,-1); }
+  const n = parseFloat(s);
+  return isNaN(n) ? undefined : Math.round(n*m*100)/100;
+}
+const S = () => doc.settings || DEFAULT_SETTINGS;
+const L = id => doc.lines[id] || {};
+const usersList = () => Object.values(doc.users).filter(u => !u.deleted).sort((a,b) => a.name.localeCompare(b.name));
+const userById = id => (id && doc.users[id] && !doc.users[id].deleted) ? doc.users[id] : null;
+const meUser = () => userById(me);
+const meName = () => (meUser() || {}).name || 'Someone';
+const runRate = r => r.month * (Number(S().remainingMonths) || 0);
+const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+function status(r){
+  const l = L(r.id);
+  const n = (l.department?1:0) + (l.owner?1:0) + (l.expected!=null?1:0);
+  return n === 3 ? 'done' : n === 0 ? 'none' : 'part';
+}
+function newer(cur, inc){ return !cur || (inc && (inc.updatedAt||0) > (cur.updatedAt||0)); }
+function mergeInto(target, src){
+  for (const k of ['lines','users']) for (const [id,rec] of Object.entries(src[k]||{})) if (newer(target[k][id], rec)) target[k][id] = rec;
+  if (src.settings && newer(target.settings, src.settings)) target.settings = src.settings;
+  return target;
+}
+
+/* ---------- Changes ---------- */
+function setLine(id, patch, opts){
+  if (!canEdit()) return;
+  const rec = Object.assign({}, L(id), patch, { updatedAt: Date.now(), updatedBy: meName() });
+  doc.lines[id] = rec; pending.lines[id] = rec;
+  if (!opts || !opts.silent) scheduleSave();
+}
+function setUser(u){ if (!canEdit()) return; u.updatedAt = Date.now(); doc.users[u.id] = u; pending.users[u.id] = u; scheduleSave(); }
+function setSettings(patch){
+  if (!canEdit()) return;
+  const s = Object.assign({}, S(), patch, { updatedAt: Date.now() });
+  doc.settings = s; pending.settings = s; scheduleSave();
+}
+function canEdit(){ return mode === 'shared' || mode === 'offline'; }
+function hasPending(){ return pending.settings || Object.keys(pending.lines).length || Object.keys(pending.users).length; }
+
+function scheduleSave(){
+  setSync();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 500);
+}
+async function flush(){
+  if (!canEdit()) return;
+  if (saving) { saveTimer = setTimeout(flush, 400); return; }
+  if (!hasPending()) { setSync(); return; }
+  const sent = pending; pending = { lines:{}, users:{}, settings:null };
+  saving = true; setSync();
+  try {
+    const res = await fetch(API, { method:'POST', headers: headers(true), body: JSON.stringify(sent) });
+    if (res.status === 401) { mergeInto(pending, sent); showLock(true); return; }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const server = await res.json();
+    applyServer(server);
+    mode = 'shared';
+  } catch(e){
+    // keep the changes and retry
+    for (const k of ['lines','users']) for (const [id,rec] of Object.entries(sent[k])) if (newer(pending[k][id], rec)) pending[k][id] = rec;
+    if (sent.settings && newer(pending.settings, sent.settings)) pending.settings = sent.settings;
+    mode = 'offline';
+    clearTimeout(saveTimer); saveTimer = setTimeout(flush, 5000);
+  } finally { saving = false; setSync(); }
+}
+function headers(json){ const h = {}; if (json) h['content-type'] = 'application/json'; if (accessCode) h['x-access-code'] = accessCode; return h; }
+
+function applyServer(server){
+  const fresh = { lines:{}, users:{}, settings:null };
+  mergeInto(fresh, server);
+  mergeInto(fresh, doc);       // local edits not yet confirmed stay (they're newer)
+  const before = JSON.stringify(doc);
+  doc = fresh;
+  if (JSON.stringify(doc) !== before) requestRender();
+}
+function requestRender(){
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('main') && /INPUT|SELECT/.test(a.tagName) && a.type !== 'checkbox') { dirtyRender = true; return; }
+  dirtyRender = false; renderAll();
+}
+document.addEventListener('focusout', () => setTimeout(() => { if (dirtyRender) requestRender(); }, 50));
+
+async function load(){
+  renderAll();
+  try {
+    if (location.protocol === 'file:') throw new Error('file');
+    const res = await fetch(API, { headers: headers(false), cache:'no-store' });
+    if (res.status === 401) { showLock(!!accessCode); return; }
+    const ct = res.headers.get('content-type') || '';
+    if (!res.ok || !ct.includes('json')) throw new Error('no api');
+    const server = await res.json();
+    doc = { lines:{}, users:{}, settings:null };
+    mergeInto(doc, server); mergeInto(doc, pending);
+    mode = 'shared';
+    if (hasPending()) flush();
+    if (!pollStarted) {
+      pollStarted = true;
+      setInterval(poll, 20000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+    }
+  } catch(e){ mode = 'nostore'; }
+  setSync(); renderAll();
+}
+async function poll(){
+  if (mode !== 'shared' || saving || document.hidden) return;
+  try {
+    const res = await fetch(API, { headers: headers(false), cache:'no-store' });
+    if (res.ok) applyServer(await res.json());
+  } catch(e){}
+}
+
+/* ---------- Lock ---------- */
+function showLock(wrong){
+  mode = 'locked';
+  $('lockView').classList.remove('hidden');
+  document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+  $('tabs').classList.add('hidden');
+  $('lockErr').textContent = wrong ? "That code didn't work. Try again." : '';
+  setSync();
+}
+$('lockForm').addEventListener('submit', e => {
+  e.preventDefault();
+  accessCode = $('lockCode').value.trim(); lsSet(LS_CODE, accessCode);
+  $('lockView').classList.add('hidden'); $('tabs').classList.remove('hidden');
+  showTab(ui.tab); load();
+});
+
+/* ---------- Sync pill & banner ---------- */
+function setSync(){
+  const b = $('modeBanner');
+  document.body.classList.toggle('ro', !canEdit());
+  if (mode === 'nostore') {
+    b.className = 'banner err';
+    b.innerHTML = "<b>This page isn't connected to the shared list, so nothing can be changed or saved.</b> It needs the Netlify function that comes with it, and Netlify only runs that when the site's deployed from Git or the Netlify command line, not by drag and drop. The README has the steps.";
+  } else if (mode === 'offline') {
+    b.className = 'banner err';
+    b.innerHTML = "<b>Your latest changes aren't saved yet.</b> We can't reach the shared list right now and we'll keep trying. Keep this page open until this message goes away.";
+  } else b.className = 'banner hidden';
+}
+
+/* ---------- Option builders ---------- */
+function deptOptions(cur, first){
+  const list = S().departments.slice();
+  if (cur && !list.includes(cur)) list.push(cur);
+  return `<option value="">${first}</option>` + list.map(d => `<option value="${esc(d)}"${d===cur?' selected':''}>${esc(d)}${S().departments.includes(d)?'':' (old)'}</option>`).join('');
+}
+function ownerOptions(cur, first){
+  const us = usersList();
+  let h = `<option value="">${first}</option>` + us.map(u => `<option value="${esc(u.id)}"${u.id===cur?' selected':''}>${esc(u.name)}</option>`).join('');
+  if (cur && !userById(cur)) h += `<option value="${esc(cur)}" selected>${esc((doc.users[cur]||{}).name || 'Former user')} (removed)</option>`;
+  return h;
+}
+
+/* ---------- Render: header bits ---------- */
+function renderHeader(){
+  const us = usersList();
+  $('meSel').innerHTML = (us.length ? '<option value="">Pick your name</option>' : '<option value="">Add people under Users</option>') +
+    us.map(u => `<option value="${esc(u.id)}"${u.id===me?' selected':''}>${esc(u.name)}</option>`).join('');
+  document.querySelectorAll('[data-period]').forEach(e => e.textContent = S().periodLabel);
+  document.querySelectorAll('[data-months]').forEach(e => e.textContent = S().remainingMonths);
+  let a = 0, r = 0;
+  for (const row of BASE) (L(row.id).removed ? r++ : a++);
+  $('nActive').textContent = a; $('nRemoved').textContent = r; $('nUsers').textContent = us.length;
+}
+
+/* ---------- Render: suppliers ---------- */
+function filtered(){
+  const q = ui.q.trim().toLowerCase();
+  let rows = BASE.filter(r => {
+    const l = L(r.id);
+    if (l.removed) return false;
+    if (q && !(r.supplier.toLowerCase().includes(q) || r.entities.toLowerCase().includes(q) || (l.note||'').toLowerCase().includes(q))) return false;
+    if (ui.dept === '__none') { if (l.department) return false; }
+    else if (ui.dept !== 'all' && l.department !== ui.dept) return false;
+    if (ui.owner === '__me') { if (!me || l.owner !== me) return false; }
+    else if (ui.owner === '__none') { if (l.owner) return false; }
+    else if (ui.owner !== 'all' && l.owner !== ui.owner) return false;
+    const st = status(r);
+    if (ui.status === 'done' && st !== 'done') return false;
+    if (ui.status === 'todo' && st === 'done') return false;
+    if (ui.status === 'noamt' && l.expected != null) return false;
+    return true;
+  });
+  const k = ui.sort, d = ui.dir;
+  const val = r => {
+    const l = L(r.id);
+    if (k === 'dept') return (l.department || '￿').toLowerCase();
+    if (k === 'owner') return ((userById(l.owner)||{}).name || '￿').toLowerCase();
+    if (k === 'expected') return l.expected == null ? -Infinity : l.expected;
+    if (k === 'supplier') return r.supplier.toLowerCase();
+    return r[k];
+  };
+  rows.sort((a,b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : a.rank - b.rank) * d; });
+  return rows;
+}
+function renderActive(){
+  $('fDept').innerHTML = `<option value="all">All departments</option><option value="__none">No department yet</option>` +
+    S().departments.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  $('fDept').value = (ui.dept==='all'||ui.dept==='__none'||S().departments.includes(ui.dept)) ? ui.dept : 'all';
+  $('fOwner').innerHTML = `<option value="all">Anyone responsible</option><option value="__me">Mine</option><option value="__none">No one yet</option>` +
+    usersList().map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
+  $('fOwner').value = ui.owner; if ($('fOwner').value !== ui.owner) { ui.owner = 'all'; $('fOwner').value = 'all'; }
+  $('fStatus').value = ui.status;
+
+  const rows = filtered();
+  const html = rows.map(r => {
+    const l = L(r.id), st = status(r), rr = runRate(r);
+    return `<tr data-id="${r.id}">
+      <td><input type="checkbox" class="rowChk"${sel.has(r.id)?' checked':''}></td>
+      <td><span class="dot ${st==='done'?'done':st==='part'?'part':''}" title="${st==='done'?'Finished':st==='part'?'In progress':'Not started'}"></span></td>
+      <td class="rank">${r.rank}</td>
+      <td><div class="sup">${esc(r.supplier)}</div><div class="ent">${esc(r.entities)} · ${r.bills} bill${r.bills===1?'':'s'}</div></td>
+      <td class="num">${money(r.spend)}</td>
+      <td class="num">${money(r.month)}</td>
+      <td><select data-f="department" class="${l.department?'':'empty'}">${deptOptions(l.department,'Choose…')}</select></td>
+      <td><select data-f="owner" class="${l.owner?'':'empty'}">${ownerOptions(l.owner,'Choose…')}</select></td>
+      <td class="num"><input type="text" inputmode="decimal" class="amt${l.expected==null?' empty':''}" data-f="expected" value="${l.expected==null?'':money(l.expected)}" placeholder="≈ ${money(rr)}" title="Run-rate: £${money(rr)}. Type 0 if you expect nothing."></td>
+      <td><input type="text" class="note" data-f="note" value="${esc(l.note||'')}" placeholder="Optional"></td>
+      <td><button class="btn ghost danger" data-act="remove" title="Move to Removed">Remove</button></td>
+    </tr>`;
+  }).join('');
+  $('tbActive').innerHTML = html;
+  $('emptyActive').classList.toggle('hidden', rows.length > 0);
+
+  const tot = rows.reduce((a,r) => { const l = L(r.id); a.s += r.spend; a.rr += runRate(r); if (l.expected!=null){ a.e += l.expected; a.ne++; } if (status(r)==='done') a.d++; return a; }, {s:0,rr:0,e:0,ne:0,d:0});
+  $('stats').innerHTML = `<span><b>${rows.length}</b> shown</span><span>2026 spend <b>${moneyL(tot.s)}</b></span><span>Run-rate ${esc(S().periodLabel)} <b>${moneyL(tot.rr)}</b></span><span>Expected so far <b>${moneyL(tot.e)}</b> (${tot.ne} line${tot.ne===1?'':'s'})</span><span>Finished <b>${tot.d}</b> of ${rows.length}</span>`;
+  document.querySelectorAll('#view-active th.sort').forEach(th => {
+    th.querySelector('.arr')?.remove();
+    if (th.dataset.sort === ui.sort) th.insertAdjacentHTML('beforeend', `<span class="arr">${ui.dir>0?'▲':'▼'}</span>`);
+  });
+  for (const id of [...sel]) if (L(id).removed) sel.delete(id);
+  renderBulk();
+}
+function renderBulk(){
+  $('bulk').classList.toggle('show', sel.size > 0);
+  $('bulkN').textContent = `${sel.size} selected`;
+  $('bDept').innerHTML = deptOptions('', 'Set department…');
+  $('bOwner').innerHTML = ownerOptions('', 'Set responsible…');
+  $('bMe').disabled = !meUser();
+  const shown = [...$('tbActive').querySelectorAll('tr')].map(t => t.dataset.id);
+  $('allChk').checked = shown.length > 0 && shown.every(id => sel.has(id));
+  $('allChk').indeterminate = !$('allChk').checked && shown.some(id => sel.has(id));
+}
+function refreshRow(id){
+  const tr = $('tbActive').querySelector(`tr[data-id="${id}"]`);
+  if (!tr) return;
+  const r = BYID[id], l = L(id), st = status(r);
+  tr.querySelector('.dot').className = 'dot ' + (st==='done'?'done':st==='part'?'part':'');
+  const ds = tr.querySelector('[data-f=department]'); ds.value = l.department || ''; ds.classList.toggle('empty', !l.department);
+  const os = tr.querySelector('[data-f=owner]'); os.classList.toggle('empty', !l.owner);
+  tr.querySelector('.amt').classList.toggle('empty', l.expected == null);
+}
+
+/* ---------- Render: removed ---------- */
+function renderRemoved(){
+  const q = ui.qR.trim().toLowerCase();
+  const rows = BASE.filter(r => L(r.id).removed && (!q || r.supplier.toLowerCase().includes(q) || r.entities.toLowerCase().includes(q)));
+  $('tbRemoved').innerHTML = rows.map(r => {
+    const l = L(r.id);
+    const when = l.removedAt ? new Date(l.removedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'}) : '';
+    return `<tr data-id="${r.id}">
+      <td><input type="checkbox" class="rowChkR"${selR.has(r.id)?' checked':''}></td>
+      <td class="rank">${r.rank}</td>
+      <td><div class="sup">${esc(r.supplier)}</div><div class="ent">${esc(r.entities)}</div></td>
+      <td class="num">${money(r.spend)}</td><td class="num">${money(r.month)}</td>
+      <td>${esc(l.department||'')}</td>
+      <td>${esc(l.removedBy||'')}${when?` <span class="muted small">· ${when}</span>`:''}</td>
+      <td class="small">${esc(l.note||'')}</td>
+      <td><button class="btn ghost" data-act="restore">Bring back</button></td>
+    </tr>`;
+  }).join('');
+  for (const id of [...selR]) if (!L(id).removed) selR.delete(id);
+  $('emptyRemoved').classList.toggle('hidden', rows.length > 0);
+  $('emptyRemoved').textContent = q && !rows.length ? 'No removed suppliers match your search.' : "Nothing's been removed. Lines you remove from Suppliers land here, and you can bring them back any time.";
+  const s = rows.reduce((a,r) => a + r.spend, 0);
+  $('statsR').innerHTML = `<span><b>${rows.length}</b> removed</span><span>2026 spend <b>${moneyL(s)}</b></span><span class="muted">Removed lines don't count in the Summary.</span>`;
+  $('restoreSel').disabled = selR.size === 0;
+  $('restoreSel').textContent = selR.size ? `Bring back ${selR.size} selected` : 'Bring back selected';
+  $('allChkR').checked = rows.length > 0 && rows.every(r => selR.has(r.id));
+}
+
+/* ---------- Render: summary ---------- */
+function renderSummary(){
+  const act = BASE.filter(r => !L(r.id).removed);
+  const agg = {}, own = {};
+  let T = {n:0,s:0,rr:0,e:0,noamt:0,noown:0,done:0};
+  for (const r of act) {
+    const l = L(r.id), k = l.department || '__none';
+    const a = agg[k] || (agg[k] = {n:0,s:0,rr:0,e:0,noamt:0,noown:0});
+    for (const o of [a,T]) { o.n++; o.s += r.spend; o.rr += runRate(r); if (l.expected!=null) o.e += l.expected; else o.noamt++; if (!l.owner) o.noown++; }
+    if (status(r)==='done') T.done++;
+    if (l.owner) { const o = own[l.owner] || (own[l.owner] = {n:0,e:0,noamt:0,s:0}); o.n++; o.s += r.spend; if (l.expected!=null) o.e += l.expected; else o.noamt++; }
+  }
+  const pct = T.n ? Math.round(T.done / T.n * 100) : 0;
+  $('kpis').innerHTML = `
+    <div class="kpi"><div class="l">Finished lines</div><div class="v">${T.done} / ${T.n}</div><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="kpi"><div class="l">Expected ${esc(S().periodLabel)}</div><div class="v">${moneyL(T.e)}</div><div class="small muted">${T.n - T.noamt} lines with an amount</div></div>
+    <div class="kpi"><div class="l">Run-rate, same period</div><div class="v">${moneyL(T.rr)}</div><div class="small muted">2026 monthly average × ${esc(S().remainingMonths)}</div></div>
+    <div class="kpi"><div class="l">Still to pick up</div><div class="v">${T.noown}</div><div class="small muted">lines with no one responsible</div></div>`;
+  const order = S().departments.filter(d => agg[d]).concat(Object.keys(agg).filter(d => d !== '__none' && !S().departments.includes(d)));
+  if (agg.__none) order.push('__none');
+  const row = (name, a, key) => `<tr><td>${key ? `<a href="#" data-godept="${esc(key)}">${name}</a>` : name}</td><td class="num">${a.n}</td><td class="num">${money(a.s)}</td><td class="num">${money(a.rr)}</td><td class="num">${money(a.e)}</td><td class="num${a.noamt?' unset':''}">${a.noamt}</td><td class="num${a.noown?' unset':''}">${a.noown}</td></tr>`;
+  $('sumDept').innerHTML = `<thead><tr><th>Department</th><th class="num">Lines</th><th class="num">2026 spend</th><th class="num">Run-rate</th><th class="num">Expected</th><th class="num">No amount</th><th class="num">No one</th></tr></thead><tbody>` +
+    order.map(k => row(k==='__none' ? '<i>No department yet</i>' : esc(k), agg[k], k)).join('') +
+    `</tbody><tfoot>${row('Total', T)}</tfoot>`;
+  const ow = Object.entries(own).map(([id,o]) => ({id, name:(doc.users[id]||{}).name || 'Former user', dept:(userById(id)||{}).department || '', ...o})).sort((a,b) => b.e - a.e || a.name.localeCompare(b.name));
+  $('sumOwner').innerHTML = `<thead><tr><th>Person</th><th>Department</th><th class="num">Lines</th><th class="num">Expected</th><th class="num">No amount</th></tr></thead><tbody>` +
+    (ow.length ? ow.map(o => `<tr><td><a href="#" data-goowner="${esc(o.id)}">${esc(o.name)}</a></td><td>${esc(o.dept)}</td><td class="num">${o.n}</td><td class="num">${money(o.e)}</td><td class="num${o.noamt?' unset':''}">${o.noamt}</td></tr>`).join('')
+      : `<tr><td colspan="5" class="muted">No one's taken a line yet.</td></tr>`) + `</tbody>`;
+}
+
+/* ---------- Render: users ---------- */
+function renderUsers(){
+  const s = S();
+  $('uDept').innerHTML = deptOptions('', 'Department…');
+  $('roleList').innerHTML = s.roles.map(r => `<option value="${esc(r)}">`).join('');
+  const counts = {};
+  for (const r of BASE) { const l = L(r.id); if (l.owner && !l.removed) { const c = counts[l.owner] || (counts[l.owner] = {n:0,e:0}); c.n++; if (l.expected!=null) c.e += l.expected; } }
+  const us = usersList();
+  $('tbUsers').innerHTML = us.map(u => `<tr data-uid="${esc(u.id)}">
+      <td><input type="text" data-uf="name" value="${esc(u.name)}" style="width:100%;min-width:160px"></td>
+      <td><select data-uf="department">${deptOptions(u.department,'—')}</select></td>
+      <td><input type="text" data-uf="role" list="roleList" value="${esc(u.role||'')}" style="width:100%;min-width:140px"></td>
+      <td class="num"><a href="#" data-goowner="${esc(u.id)}">${(counts[u.id]||{}).n||0}</a></td>
+      <td class="num">${money((counts[u.id]||{}).e||0)}</td>
+      <td><button class="btn ghost danger" data-uact="del">Delete</button></td>
+    </tr>`).join('');
+  $('emptyUsers').classList.toggle('hidden', us.length > 0);
+  const used = {}; for (const r of BASE) { const d = L(r.id).department; if (d) used[d] = (used[d]||0) + 1; }
+  $('deptChips').innerHTML = s.departments.map(d => `<span class="chip">${esc(d)}${used[d]?` <span class="muted small">${used[d]}</span>`:''}<button title="Remove ${esc(d)}" data-deldept="${esc(d)}">×</button></span>`).join('') || '<span class="muted">No departments yet.</span>';
+  if (document.activeElement !== $('sPeriod')) $('sPeriod').value = s.periodLabel;
+  if (document.activeElement !== $('sMonths')) $('sMonths').value = s.remainingMonths;
+  if (document.activeElement !== $('sRoles')) $('sRoles').value = s.roles.join(', ');
+}
+
+function renderAll(){
+  renderHeader();
+  if (mode === 'locked') return;
+  if (ui.tab === 'active') renderActive();
+  else if (ui.tab === 'removed') renderRemoved();
+  else if (ui.tab === 'summary') renderSummary();
+  else renderUsers();
+}
+
+/* ---------- Tabs ---------- */
+function showTab(t){
+  ui.tab = t;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== 'view-' + t));
+  renderAll();
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
+
+/* ---------- Toast with undo ---------- */
+let undoFn = null, toastT = null;
+function toast(msg, undo){
+  $('toastMsg').textContent = msg; undoFn = undo || null;
+  $('toastUndo').classList.toggle('hidden', !undo);
+  $('toast').classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), 6000);
+}
+$('toastUndo').addEventListener('click', () => { if (undoFn) undoFn(); $('toast').classList.remove('show'); renderAll(); });
+
+function removeLines(ids){
+  const prev = ids.map(id => [id, Object.assign({}, L(id))]);
+  const now = Date.now();
+  ids.forEach(id => { setLine(id, { removed:true, removedBy: meName(), removedAt: now }, {silent:true}); sel.delete(id); });
+  scheduleSave(); renderAll();
+  toast(`${ids.length} line${ids.length===1?'':'s'} moved to Removed`, () => { prev.forEach(([id,p]) => setLine(id, { removed: !!p.removed, removedBy: p.removedBy||'', removedAt: p.removedAt||null }, {silent:true})); scheduleSave(); });
+}
+function restoreLines(ids){
+  ids.forEach(id => { setLine(id, { removed:false, removedBy:'', removedAt:null }, {silent:true}); selR.delete(id); });
+  scheduleSave(); renderAll();
+  toast(`${ids.length} line${ids.length===1?'':'s'} back in Suppliers`, () => { ids.forEach(id => setLine(id, { removed:true, removedBy: meName(), removedAt: Date.now() }, {silent:true})); scheduleSave(); });
+}
+
+/* ---------- Suppliers events ---------- */
+let qT;
+$('q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { ui.q = e.target.value; renderActive(); }, 150); });
+$('fDept').addEventListener('change', e => { ui.dept = e.target.value; renderActive(); });
+$('fOwner').addEventListener('change', e => { ui.owner = e.target.value; renderActive(); });
+$('fStatus').addEventListener('change', e => { ui.status = e.target.value; renderActive(); });
+$('clearF').addEventListener('click', () => { ui.q=''; ui.dept='all'; ui.owner='all'; ui.status='all'; $('q').value=''; renderActive(); });
+document.querySelectorAll('#view-active th.sort').forEach(th => th.addEventListener('click', () => {
+  const k = th.dataset.sort;
+  if (ui.sort === k) ui.dir = -ui.dir; else { ui.sort = k; ui.dir = (k==='spend'||k==='month'||k==='expected') ? -1 : 1; }
+  renderActive();
+}));
+$('tbActive').addEventListener('change', e => {
+  const tr = e.target.closest('tr'); if (!tr) return;
+  const id = tr.dataset.id, f = e.target.dataset.f;
+  if (e.target.classList.contains('rowChk')) { e.target.checked ? sel.add(id) : sel.delete(id); renderBulk(); return; }
+  if (!f) return;
+  if (f === 'expected') {
+    const v = parseAmt(e.target.value);
+    if (v === undefined) { e.target.value = L(id).expected==null ? '' : money(L(id).expected); toast("That amount isn't a number. Try something like 12,500 or 12.5k."); return; }
+    setLine(id, { expected: v }); e.target.value = v==null ? '' : money(v);
+  } else if (f === 'owner') {
+    const patch = { owner: e.target.value };
+    const u = userById(e.target.value);
+    if (u && u.department && !L(id).department) patch.department = u.department;
+    setLine(id, patch);
+  } else setLine(id, { [f]: e.target.value.trim() });
+  refreshRow(id);
+});
+$('tbActive').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('input.amt, input.note')) {
+    e.preventDefault(); e.target.blur();
+    const tr = e.target.closest('tr').nextElementSibling;
+    if (tr) tr.querySelector(e.target.classList.contains('amt') ? 'input.amt' : 'input.note').focus();
+  }
+});
+$('tbActive').addEventListener('click', e => {
+  const b = e.target.closest('[data-act=remove]'); if (b) removeLines([b.closest('tr').dataset.id]);
+});
+$('allChk').addEventListener('change', e => {
+  const ids = [...$('tbActive').querySelectorAll('tr')].map(t => t.dataset.id);
+  ids.forEach(id => e.target.checked ? sel.add(id) : sel.delete(id));
+  $('tbActive').querySelectorAll('.rowChk').forEach(c => c.checked = e.target.checked);
+  renderBulk();
+});
+function bulk(patchFn){ [...sel].forEach(id => setLine(id, patchFn(id), {silent:true})); scheduleSave(); renderActive(); }
+$('bDept').addEventListener('change', e => { const v = e.target.value; if (!v) return; const n = sel.size; bulk(() => ({ department: v })); toast(`${n} line${n===1?'':'s'} set to ${v}`); });
+$('bOwner').addEventListener('change', e => {
+  const v = e.target.value; if (!v) return; const u = userById(v); const n = sel.size;
+  bulk(id => (u && u.department && !L(id).department) ? { owner: v, department: u.department } : { owner: v });
+  toast(`${n} line${n===1?'':'s'} given to ${u ? u.name : 'them'}`);
+});
+$('bMe').addEventListener('click', () => { const u = meUser(); if (!u) return; const n = sel.size; bulk(id => (u.department && !L(id).department) ? { owner: u.id, department: u.department } : { owner: u.id }); toast(`${n} line${n===1?'':'s'} are now yours`); });
+$('bRun').addEventListener('click', () => { const n = sel.size; bulk(id => ({ expected: Math.round(runRate(BYID[id])) })); toast(`Run-rate amount filled in on ${n} line${n===1?'':'s'}. Adjust any that look off.`); });
+$('bRemove').addEventListener('click', () => removeLines([...sel]));
+$('bClear').addEventListener('click', () => { sel.clear(); renderActive(); });
+
+/* ---------- Removed events ---------- */
+$('qR').addEventListener('input', e => { ui.qR = e.target.value; renderRemoved(); });
+$('tbRemoved').addEventListener('change', e => {
+  if (!e.target.classList.contains('rowChkR')) return;
+  const id = e.target.closest('tr').dataset.id; e.target.checked ? selR.add(id) : selR.delete(id); renderRemoved();
+});
+$('tbRemoved').addEventListener('click', e => { const b = e.target.closest('[data-act=restore]'); if (b) restoreLines([b.closest('tr').dataset.id]); });
+$('allChkR').addEventListener('change', e => { [...$('tbRemoved').querySelectorAll('tr')].forEach(t => e.target.checked ? selR.add(t.dataset.id) : selR.delete(t.dataset.id)); renderRemoved(); });
+$('restoreSel').addEventListener('click', () => restoreLines([...selR]));
+
+/* ---------- Summary links ---------- */
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-godept]'), o = e.target.closest('[data-goowner]');
+  if (!d && !o) return;
+  e.preventDefault();
+  ui.q=''; $('q').value=''; ui.status='all';
+  if (d) { ui.dept = d.dataset.godept; ui.owner = 'all'; }
+  if (o) { ui.owner = o.dataset.goowner; ui.dept = 'all'; }
+  showTab('active');
+});
+
+/* ---------- Me ---------- */
+$('meSel').addEventListener('change', e => { me = e.target.value; lsSet(LS_ME, me); if (ui.tab==='active') renderActive(); });
+
+/* ---------- Users events ---------- */
+$('addUser').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('uName').value.trim(); if (!name) return;
+  if (usersList().some(u => u.name.toLowerCase() === name.toLowerCase())) { toast(`${name} is already on the list.`); return; }
+  const u = { id: uid(), name, department: $('uDept').value, role: $('uRole').value.trim() };
+  setUser(u);
+  $('uName').value=''; $('uRole').value='';
+  if (!me) { me = u.id; lsSet(LS_ME, me); }
+  renderAll(); $('uName').focus();
+  toast(`${name} added`);
+});
+$('tbUsers').addEventListener('change', e => {
+  const tr = e.target.closest('tr'), f = e.target.dataset.uf; if (!tr || !f) return;
+  const u = Object.assign({}, doc.users[tr.dataset.uid]);
+  const v = e.target.value.trim();
+  if (f === 'name' && !v) { e.target.value = u.name; return; }
+  u[f] = v; setUser(u); renderHeader();
+});
+$('tbUsers').addEventListener('click', e => {
+  if (e.target.closest('[data-goowner]')) return;
+  const b = e.target.closest('[data-uact=del]'); if (!b) return;
+  const id = b.closest('tr').dataset.uid, u = doc.users[id];
+  const owned = BASE.filter(r => L(r.id).owner === id).length;
+  if (!confirm(`Delete ${u.name}?` + (owned ? ` They're responsible for ${owned} line${owned===1?'':'s'}, which will show them as a removed user until someone else takes over.` : ''))) return;
+  setUser(Object.assign({}, u, { deleted:true }));
+  if (me === id) { me=''; lsSet(LS_ME, ''); }
+  renderAll();
+  toast(`${u.name} deleted`, () => setUser(Object.assign({}, u, { deleted:false })));
+});
+$('addDept').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('newDept').value.trim(); if (!v) return;
+  if (S().departments.some(d => d.toLowerCase() === v.toLowerCase())) { toast(`${v} is already there.`); return; }
+  setSettings({ departments: S().departments.concat(v) }); $('newDept').value=''; renderAll();
+});
+$('deptChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-deldept]'); if (!b) return;
+  const d = b.dataset.deldept;
+  const used = BASE.filter(r => L(r.id).department === d).length;
+  if (used && !confirm(`${used} line${used===1?' uses':'s use'} ${d}. They'll keep it, marked as old, until someone changes them. Remove it from the list?`)) return;
+  const before = S().departments.slice();
+  setSettings({ departments: before.filter(x => x !== d) }); renderAll();
+  toast(`${d} removed from the list`, () => setSettings({ departments: before }));
+});
+$('sPeriod').addEventListener('change', e => { const v = e.target.value.trim(); if (v) { setSettings({ periodLabel: v }); renderHeader(); } });
+$('sMonths').addEventListener('change', e => { const v = Math.max(0, Math.min(12, parseInt(e.target.value,10) || 0)); setSettings({ remainingMonths: v }); renderAll(); });
+$('sRoles').addEventListener('change', e => { setSettings({ roles: e.target.value.split(',').map(s => s.trim()).filter(Boolean) }); renderUsers(); });
+
+/* ---------- Export / import ---------- */
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const stamp = () => new Date().toISOString().slice(0,10);
+function csv(){
+  const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+  const head = ['Rank','Supplier','Entities','Bills 2026','Spend 2026 (GBP)','A month (GBP)','Status','Department','Responsible','Responsible role','Expected ' + S().periodLabel + ' (GBP)','Run-rate (GBP)','Note','Last changed by','Last changed'];
+  const lines = BASE.map(r => { const l = L(r.id), u = doc.users[l.owner];
+    return [r.rank, r.supplier, r.entities, r.bills, r.spend.toFixed(2), r.month.toFixed(2), l.removed ? 'Removed' : 'Active', l.department||'', u ? u.name : '', u ? (u.role||'') : '', l.expected==null?'':l.expected, Math.round(runRate(r)), l.note||'', l.updatedBy||'', l.updatedAt ? new Date(l.updatedAt).toISOString().slice(0,16).replace('T',' ') : ''].map(q).join(','); });
+  return '﻿' + [head.map(q).join(',')].concat(lines).join('\r\n');
+}
+$('csvBtn').addEventListener('click', () => download(`Spend by supplier FY26-27 ${stamp()}.csv`, csv(), 'text/csv'));
+$('csvBtn2').addEventListener('click', () => download(`Spend by supplier FY26-27 ${stamp()}.csv`, csv(), 'text/csv'));
+$('expJson').addEventListener('click', () => download(`Spend by supplier backup ${stamp()}.json`, JSON.stringify(doc, null, 1), 'application/json'));
+$('impJson').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f || !canEdit()) { e.target.value = ''; return; }
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data || typeof data !== 'object' || !data.lines) throw new Error('bad');
+    const now = Date.now(); let n = 0;
+    // Imported records win where they're newer than what's here
+    for (const k of ['lines','users']) for (const [id,rec] of Object.entries(data[k]||{})) {
+      if (k==='lines' && !BYID[id]) continue;
+      if (newer(doc[k][id], rec)) { doc[k][id] = rec; pending[k][id] = rec; n++; }
+    }
+    if (data.settings && newer(doc.settings, data.settings)) { doc.settings = data.settings; pending.settings = data.settings; n++; }
+    scheduleSave(); renderAll();
+    $('impMsg').textContent = `Restored ${n} change${n===1?'':'s'} from ${f.name}. Where both had edits, the most recent one won.`;
+  } catch(err){ $('impMsg').textContent = "That file isn't a backup from this page."; }
+  e.target.value = '';
+});
+
+/* ---------- Go ---------- */
+window.addEventListener('beforeunload', e => { if (hasPending()) { flush(); e.preventDefault(); e.returnValue = ''; } });
+load();
+})();
+</script>
+</body>
+</html>
