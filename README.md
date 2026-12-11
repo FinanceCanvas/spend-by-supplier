@@ -32,7 +32,7 @@ On the **Users** tab, add each person (name, email, department, role, Member or 
 - Anyone signed in can change their own password from **Password** at the top.
 - **Delete** removes someone; they're signed out straight away and can't sign in again.
 - Sign-ins last 30 days on each device. After 8 wrong passwords in 15 minutes, that account is paused for 15 minutes.
-- Members can work on suppliers. Only admins see the Users tab and can manage people, departments, settings and backups. The page always keeps at least one admin.
+- Members can work on suppliers. Only admins see the Removed and Users tabs, and only admins can manage people, departments, settings and backups. Members can still remove a line; it goes to the Removed tab for an admin to review. The page always keeps at least one admin.
 
 Passwords are stored as scrypt hashes and links as one-way hashes, so nobody, including admins, can see anyone's password.
 

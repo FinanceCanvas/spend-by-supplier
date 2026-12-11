@@ -134,7 +134,7 @@ a{color:var(--teal)}
   </div>
   <nav id="tabs">
     <button data-tab="active" class="on">Suppliers <span class="n" id="nActive">0</span></button>
-    <button data-tab="removed">Removed <span class="n" id="nRemoved">0</span></button>
+    <button data-tab="removed" class="admin-only">Removed <span class="n" id="nRemoved">0</span></button>
     <button data-tab="summary">Summary</button>
     <button data-tab="history">History</button>
     <button data-tab="users" class="admin-only">Users <span class="n" id="nUsers">0</span></button>
@@ -675,7 +675,7 @@ function renderHeader(){
   const mu = meUser();
   $('who').innerHTML = mu ? `You're <b>${esc(mu.name)}</b><a id="chgPw">Password</a><a id="signOut">Sign out</a>` : '';
   document.body.classList.toggle('admin', isAdmin());
-  if (ui.tab === 'users' && !isAdmin() && mode !== 'locked') { ui.tab = 'active'; hideAuth(); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'active')); }
+  if ((ui.tab === 'users' || ui.tab === 'removed') && !isAdmin() && mode !== 'locked') { ui.tab = 'active'; hideAuth(); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'active')); }
   document.querySelectorAll('[data-period]').forEach(e => e.textContent = S().periodLabel);
   document.querySelectorAll('[data-months]').forEach(e => e.textContent = S().remainingMonths);
   let a = 0, r = 0;
@@ -736,7 +736,7 @@ function renderActive(){
       <td><select data-f="owner" class="${l.owner?'':'empty'}">${ownerOptions(l.owner,'Choose…')}</select></td>
       <td class="num"><input type="text" inputmode="decimal" class="amt${l.expected==null?' empty':''}" data-f="expected" value="${l.expected==null?'':money(l.expected)}" placeholder="≈ ${money(rr)}" title="Run-rate: £${money(rr)}. Type 0 if you expect nothing."></td>
       <td><input type="text" class="note" data-f="note" value="${esc(l.note||'')}" placeholder="Optional"></td>
-      <td><button class="btn ghost danger" data-act="remove" title="Move to Removed">Remove</button></td>
+      <td><button class="btn ghost danger" data-act="remove" title="${isAdmin() ? 'Move to Removed' : 'Remove from the list'}">Remove</button></td>
     </tr>`;
   }).join('');
   $('tbActive').innerHTML = html;
@@ -875,7 +875,7 @@ function renderAll(){
 
 /* ---------- Tabs ---------- */
 function showTab(t){
-  if (t === 'users' && !isAdmin()) t = 'active';
+  if ((t === 'users' || t === 'removed') && !isAdmin()) t = 'active';
   ui.tab = t;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== 'view-' + t));
@@ -899,7 +899,7 @@ function removeLines(ids){
   const now = Date.now();
   ids.forEach(id => { setLine(id, { removed:true, removedBy: meName(), removedAt: now }, {silent:true}); sel.delete(id); });
   scheduleSave(); renderAll();
-  toast(`${ids.length} line${ids.length===1?'':'s'} moved to Removed`, () => { prev.forEach(([id,p]) => setLine(id, { removed: !!p.removed, removedBy: p.removedBy||'', removedAt: p.removedAt||null }, {silent:true})); scheduleSave(); });
+  toast(isAdmin() ? `${ids.length} line${ids.length===1?'':'s'} moved to Removed` : `${ids.length} line${ids.length===1?'':'s'} removed. An admin can bring ${ids.length===1?'it':'them'} back.`, () => { prev.forEach(([id,p]) => setLine(id, { removed: !!p.removed, removedBy: p.removedBy||'', removedAt: p.removedAt||null }, {silent:true})); scheduleSave(); });
 }
 function restoreLines(ids){
   ids.forEach(id => { setLine(id, { removed:false, removedBy:'', removedAt:null }, {silent:true}); selR.delete(id); });
@@ -1191,7 +1191,7 @@ async function downloadExcel(btn){
     const head = ['Rank','Supplier','Entities','Bills 2026','Spend 2026 (£)','A month (£)','Department','Responsible','Role','Expected ' + P + ' (£)','Run-rate ' + P + ' (£)','Note','Last changed by','Last changed'];
     const W = [6,36,26,9,14,12,20,20,18,18,18,30,18,16];
     XLSX.utils.book_append_sheet(wb, sheet([head].concat(BASE.filter(r => !L(r.id).removed).map(r => lineRow(r))), W, [4,5,9,10], [13]), 'Suppliers');
-    XLSX.utils.book_append_sheet(wb, sheet([head.concat(['Removed by','Removed on'])].concat(BASE.filter(r => L(r.id).removed).map(r => lineRow(r, [L(r.id).removedBy||'', L(r.id).removedAt ? new Date(L(r.id).removedAt) : null]))), W.concat([18,16]), [4,5,9,10], [13,15]), 'Removed');
+    if (isAdmin()) XLSX.utils.book_append_sheet(wb, sheet([head.concat(['Removed by','Removed on'])].concat(BASE.filter(r => L(r.id).removed).map(r => lineRow(r, [L(r.id).removedBy||'', L(r.id).removedAt ? new Date(L(r.id).removedAt) : null]))), W.concat([18,16]), [4,5,9,10], [13,15]), 'Removed');
     // Summary by department
     const agg = {};
     for (const r of BASE) { const l = L(r.id); if (l.removed) continue; const k = l.department || 'No department yet';
